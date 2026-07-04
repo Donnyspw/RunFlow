@@ -36,7 +36,10 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
     Route::get('/events/{event}', [EO\EventController::class, 'show'])->name('events.show');
     Route::patch('/events/{event}/status', [EO\EventController::class, 'updateStatus'])->name('events.update-status');
     Route::post('/events/{event}/progress', [EO\EventController::class, 'storeProgress'])->name('events.progress.store');
+    Route::post('/events/{event}/progress-template', [EO\EventController::class, 'applyProgressTemplate'])->name('events.progress.template');
+    Route::patch('/events/{event}/progress-reorder', [EO\EventController::class, 'reorderProgress'])->name('events.progress.reorder');
     Route::patch('/progress/{progress}', [EO\EventController::class, 'updateProgress'])->name('progress.update');
+    Route::delete('/progress/{progress}', [EO\EventController::class, 'destroyProgress'])->name('progress.destroy');
 
     Route::get('/data-peserta', [EO\PesertaController::class, 'index'])->name('data-peserta');
     Route::get('/events/{event}/upload-csv', [EO\PesertaController::class, 'showUpload'])->name('events.upload-csv');

@@ -14,6 +14,7 @@ class EventProgress extends Model
         'nama_tahapan',
         'status_tahapan',
         'catatan',
+        'urutan',
     ];
 
     public function event(): BelongsTo

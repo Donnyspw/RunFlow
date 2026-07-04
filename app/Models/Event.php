@@ -32,7 +32,7 @@ class Event extends Model
 
     public function progress(): HasMany
     {
-        return $this->hasMany(EventProgress::class, 'id_event');
+        return $this->hasMany(EventProgress::class, 'id_event')->orderBy('urutan')->orderBy('id');
     }
 
     public function messages(): HasMany

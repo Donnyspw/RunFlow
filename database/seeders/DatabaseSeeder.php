@@ -122,6 +122,7 @@ class DatabaseSeeder extends Seeder
             'nama_tahapan'   => 'Persiapan Venue',
             'status_tahapan' => 'Done',
             'catatan'        => 'Venue sudah dikonfirmasi di Monas.',
+            'urutan'         => 1,
         ]);
 
         EventProgress::create([
@@ -129,6 +130,7 @@ class DatabaseSeeder extends Seeder
             'nama_tahapan'   => 'Pendaftaran Peserta',
             'status_tahapan' => 'On Progress',
             'catatan'        => 'Pendaftaran online sudah dibuka.',
+            'urutan'         => 2,
         ]);
 
         EventProgress::create([
@@ -136,6 +138,7 @@ class DatabaseSeeder extends Seeder
             'nama_tahapan'   => 'Persiapan Logistik',
             'status_tahapan' => 'Pending',
             'catatan'        => null,
+            'urutan'         => 3,
         ]);
 
         Message::create([

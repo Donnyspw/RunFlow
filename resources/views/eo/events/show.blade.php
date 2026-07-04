@@ -51,8 +51,15 @@
 
             {{-- Progress --}}
             <div class="card">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-semibold">Progress Tahapan</h2>
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-lg font-semibold">Progress Tahapan</h2>
+                        <p class="text-xs text-gray-400 mt-1">Geser ikon pegangan untuk mengubah urutan tahapan.</p>
+                    </div>
+                    <form method="POST" action="{{ route('eo.events.progress.template', $event) }}">
+                        @csrf
+                        <button type="submit" class="btn-secondary text-xs py-1.5">Gunakan Template Progress</button>
+                    </form>
                 </div>
 
                 {{-- Add progress form --}}
@@ -73,26 +80,48 @@
 
                 {{-- Progress list --}}
                 @if($event->progress->isEmpty())
-                    <p class="text-gray-400 text-sm">Belum ada tahapan progress.</p>
+                    <div class="text-center py-6">
+                        <p class="text-gray-400 text-sm mb-3">Belum ada tahapan progress.</p>
+                        <p class="text-xs text-gray-400">Gunakan template bawaan atau tambah tahapan manual.</p>
+                    </div>
                 @else
-                    <div class="space-y-3">
+                    <div class="space-y-3" id="progress-sortable">
                         @foreach($event->progress as $prog)
-                        <div class="border border-gray-200 rounded-lg p-3">
-                            <form method="POST" action="{{ route('eo.progress.update', $prog) }}" class="flex items-center gap-3 flex-wrap">
-                                @csrf
-                                @method('PATCH')
-                                <input type="text" name="nama_tahapan" value="{{ $prog->nama_tahapan }}" class="form-input flex-1 min-w-32 text-sm py-1.5">
-                                <select name="status_tahapan" class="form-input text-sm py-1.5">
-                                    @foreach(['Pending', 'On Progress', 'Done'] as $s)
-                                        <option value="{{ $s }}" @selected($prog->status_tahapan === $s)>{{ $s }}</option>
-                                    @endforeach
-                                </select>
-                                <input type="text" name="catatan" value="{{ $prog->catatan }}" class="form-input flex-1 min-w-32 text-sm py-1.5" placeholder="Catatan">
-                                <button type="submit" class="text-xs btn-secondary py-1.5">Simpan</button>
-                            </form>
+                        <div class="progress-item border border-gray-200 rounded-lg p-3 bg-white" data-id="{{ $prog->id }}">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <button type="button" class="drag-handle cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 px-1" title="Drag untuk ubah urutan">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M7 4a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM7 16a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0z"/>
+                                    </svg>
+                                </button>
+
+                                <span class="progress-number w-7 h-7 rounded-full bg-gray-100 text-gray-600 text-xs font-semibold flex items-center justify-center">
+                                    {{ $loop->iteration }}
+                                </span>
+
+                                <form method="POST" action="{{ route('eo.progress.update', $prog) }}" class="flex-1 flex items-center gap-3 flex-wrap">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="text" name="nama_tahapan" value="{{ $prog->nama_tahapan }}" class="form-input flex-1 min-w-40 text-sm py-1.5">
+                                    <select name="status_tahapan" class="form-input text-sm py-1.5 w-36">
+                                        @foreach(['Pending', 'On Progress', 'Done'] as $s)
+                                            <option value="{{ $s }}" @selected($prog->status_tahapan === $s)>{{ $s }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="text" name="catatan" value="{{ $prog->catatan }}" class="form-input flex-1 min-w-40 text-sm py-1.5" placeholder="Catatan">
+                                    <button type="submit" class="text-xs btn-secondary py-1.5">Simpan</button>
+                                </form>
+
+                                <form method="POST" action="{{ route('eo.progress.destroy', $prog) }}" onsubmit="return confirm('Hapus tahapan {{ $prog->nama_tahapan }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1.5">Hapus</button>
+                                </form>
+                            </div>
                         </div>
                         @endforeach
                     </div>
+                    <p id="progress-reorder-status" class="text-xs text-gray-400 mt-3"></p>
                 @endif
             </div>
 
@@ -216,4 +245,70 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const list = document.getElementById('progress-sortable');
+    const status = document.getElementById('progress-reorder-status');
+
+    if (!list || typeof Sortable === 'undefined') {
+        return;
+    }
+
+    function refreshNumbers() {
+        list.querySelectorAll('.progress-item').forEach((item, index) => {
+            const number = item.querySelector('.progress-number');
+            if (number) {
+                number.textContent = index + 1;
+            }
+        });
+    }
+
+    function saveOrder() {
+        const order = Array.from(list.querySelectorAll('.progress-item')).map(item => item.dataset.id);
+        if (status) {
+            status.textContent = 'Menyimpan urutan...';
+        }
+
+        fetch("{{ route('eo.events.progress.reorder', $event) }}", {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ order })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Gagal menyimpan urutan');
+                }
+                return response.json();
+            })
+            .then(() => {
+                if (status) {
+                    status.textContent = 'Urutan tahapan tersimpan.';
+                }
+            })
+            .catch(() => {
+                if (status) {
+                    status.textContent = 'Gagal menyimpan urutan. Muat ulang halaman lalu coba lagi.';
+                }
+            });
+    }
+
+    new Sortable(list, {
+        animation: 150,
+        handle: '.drag-handle',
+        ghostClass: 'bg-blue-50',
+        onEnd: function () {
+            refreshNumbers();
+            saveOrder();
+        }
+    });
+});
+</script>
+@endpush
 @endsection

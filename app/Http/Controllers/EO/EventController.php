@@ -76,9 +76,40 @@ class EventController extends Controller
             'nama_tahapan'   => $request->nama_tahapan,
             'status_tahapan' => $request->status_tahapan,
             'catatan'        => $request->catatan,
+            'urutan'         => $event->progress()->max('urutan') + 1,
         ]);
 
         return back()->with('success', 'Progress berhasil ditambahkan.');
+    }
+
+    public function applyProgressTemplate(Event $event): RedirectResponse
+    {
+        $template = config('runflow.progress_template', []);
+        $existing = $event->progress()->pluck('nama_tahapan')->map(fn ($name) => strtolower($name))->all();
+        $nextOrder = (int) $event->progress()->max('urutan') + 1;
+        $created = 0;
+
+        foreach ($template as $step) {
+            if (in_array(strtolower($step), $existing, true)) {
+                continue;
+            }
+
+            EventProgress::create([
+                'id_event'       => $event->id,
+                'nama_tahapan'   => $step,
+                'status_tahapan' => 'Pending',
+                'catatan'        => null,
+                'urutan'         => $nextOrder++,
+            ]);
+
+            $created++;
+        }
+
+        if ($created === 0) {
+            return back()->with('success', 'Template progress sudah pernah diterapkan.');
+        }
+
+        return back()->with('success', "{$created} tahapan template berhasil ditambahkan.");
     }
 
     public function updateProgress(Request $request, EventProgress $progress): RedirectResponse
@@ -96,5 +127,34 @@ class EventController extends Controller
         ]);
 
         return back()->with('success', 'Progress berhasil diperbarui.');
+    }
+
+    public function destroyProgress(EventProgress $progress): RedirectResponse
+    {
+        $progress->delete();
+
+        return back()->with('success', 'Progress berhasil dihapus.');
+    }
+
+    public function reorderProgress(Request $request, Event $event)
+    {
+        $validated = $request->validate([
+            'order'   => ['required', 'array'],
+            'order.*' => ['required', 'integer'],
+        ]);
+
+        $validIds = $event->progress()->pluck('id')->all();
+
+        foreach ($validated['order'] as $index => $progressId) {
+            if (! in_array((int) $progressId, $validIds, true)) {
+                continue;
+            }
+
+            EventProgress::where('id', $progressId)
+                ->where('id_event', $event->id)
+                ->update(['urutan' => $index + 1]);
+        }
+
+        return response()->json(['message' => 'Urutan progress berhasil disimpan.']);
     }
 }

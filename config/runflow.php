@@ -18,4 +18,15 @@ return [
         'Fun Run',
         'Family Run',
     ],
+
+    'progress_template' => [
+        'Review Pengajuan Event',
+        'Approval & Kickoff',
+        'Perizinan & Rute',
+        'Publikasi & Pendaftaran',
+        'Produksi Race Pack',
+        'Persiapan Venue & Logistik',
+        'Pelaksanaan Event',
+        'Evaluasi & Closing Report',
+    ],
 ];
