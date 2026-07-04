@@ -11,6 +11,11 @@ class Message extends Model
         'id_event',
         'id_pengirim',
         'isi_pesan',
+        'read_at',
+    ];
+
+    protected $casts = [
+        'read_at' => 'datetime',
     ];
 
     public function event(): BelongsTo

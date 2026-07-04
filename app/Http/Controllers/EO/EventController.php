@@ -32,6 +32,21 @@ class EventController extends Controller
     {
         $event->load(['client', 'progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);
 
+        // Catat ID pesan pertama yang belum dibaca (dari Client) sebelum ditandai
+        $firstUnreadId = $event->messages
+            ->where('id_pengirim', '!=', auth()->id())
+            ->whereNull('read_at')
+            ->sortBy('id')
+            ->first()?->id;
+
+        // Tandai semua pesan dari Client sebagai sudah dibaca
+        if ($firstUnreadId) {
+            $event->messages()
+                ->where('id_pengirim', '!=', auth()->id())
+                ->whereNull('read_at')
+                ->update(['read_at' => now()]);
+        }
+
         $kategoriStats = $event->kategoriLomba->map(function ($kat) use ($event) {
             $terdaftar = $event->peserta->where('id_kategori_lomba', $kat->id)->count();
 
@@ -49,7 +64,7 @@ class EventController extends Controller
             'gender'         => $event->peserta->groupBy('gender')->map->count(),
         ];
 
-        return view('eo.events.show', compact('event', 'stats', 'kategoriStats'));
+        return view('eo.events.show', compact('event', 'stats', 'kategoriStats', 'firstUnreadId'));
     }
 
     public function updateStatus(Request $request, Event $event): RedirectResponse

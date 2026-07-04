@@ -27,7 +27,7 @@
         <form method="GET" action="{{ route('eo.manage-events') }}" class="flex flex-wrap gap-3 items-end">
             {{-- Search --}}
             <div class="flex-1 min-w-52">
-                <label class="text-xs font-semibold text-gray-500 mb-1.5 block">Cari Event / Client</label>
+                <label class="text-xs font-semibold text-gray-500 mb-1.5 block">Cari Event</label>
                 <div class="relative">
                     <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -125,7 +125,7 @@
                         'Cancelled'   => 'bg-red-400',
                         default       => 'bg-gray-300',
                     };
-                    $daysUntil = now()->diffInDays($event->tanggal_event, false);
+                    $daysUntil = (int) now()->diffInDays($event->tanggal_event, false);
                 @endphp
                 <div class="grid grid-cols-12 gap-4 px-5 py-4 items-center hover:bg-blue-50/30 transition-colors group">
 

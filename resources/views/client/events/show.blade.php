@@ -230,7 +230,8 @@
                 <div id="msg-chat-body" class="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-gray-50">
                     @forelse($event->messages as $msg)
                     @php $isMe = $msg->id_pengirim === auth()->id(); @endphp
-                    <div class="flex items-end gap-2 {{ $isMe ? 'flex-row-reverse' : '' }}">
+                    <div class="flex items-end gap-2 {{ $isMe ? 'flex-row-reverse' : '' }}"
+                         {{ isset($firstUnreadId) && $msg->id === $firstUnreadId ? 'id=msg-first-unread' : '' }}>
                         {{-- Avatar --}}
                         <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm
                             {{ $isMe ? 'bg-primary-600' : 'bg-slate-500' }}">
@@ -265,12 +266,12 @@
 
                 {{-- Input --}}
                 <div class="bg-white border-t border-gray-100 px-3 py-3 flex-shrink-0">
-                    <form method="POST" action="{{ route('client.messages.store', $event) }}" class="flex items-center gap-2">
+                    <form id="msg-form" class="flex items-center gap-2">
                         @csrf
-                        <input type="text" name="isi_pesan" required
+                        <input id="msg-input" type="text" required autocomplete="off"
                             class="flex-1 px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent placeholder-gray-400 transition-all"
                             placeholder="Tulis pesan ke EO…">
-                        <button type="submit"
+                        <button type="submit" id="msg-btn"
                             class="w-9 h-9 bg-primary-600 hover:bg-primary-700 text-white rounded-full flex items-center justify-center flex-shrink-0 transition-all shadow-sm hover:shadow active:scale-95">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
@@ -493,19 +494,16 @@
 
 @push('scripts')
 <script>
-// Render markdown AI + auto-scroll kedua chat ke bawah
+// ── Render markdown AI ──────────────────────────────────────────────────
 (function () {
-    const aiBody  = document.getElementById('ai-chat-body');
-    const msgBody = document.getElementById('msg-chat-body');
-
     if (typeof marked !== 'undefined') {
         marked.setOptions({ breaks: true, gfm: true });
         document.querySelectorAll('.ai-response-content').forEach(function (el) {
             el.innerHTML = marked.parse(el.getAttribute('data-raw') || '');
         });
     }
-    if (aiBody)  aiBody.scrollTop  = aiBody.scrollHeight;
-    if (msgBody) msgBody.scrollTop = msgBody.scrollHeight;
+    const aiBody = document.getElementById('ai-chat-body');
+    if (aiBody) aiBody.scrollTop = aiBody.scrollHeight;
 })();
 
 // Submit AI form dengan Enter (Shift+Enter = newline)
@@ -528,6 +526,136 @@ function fillPrompt(text) {
     document.getElementById('char-count').textContent = text.length;
     ta.focus();
 }
+
+// ── AJAX Chat Real-time ─────────────────────────────────────────────────
+(function () {
+    const msgBody  = document.getElementById('msg-chat-body');
+    const msgForm  = document.getElementById('msg-form');
+    const msgInput = document.getElementById('msg-input');
+    const msgBtn   = document.getElementById('msg-btn');
+
+    if (!msgBody || !msgForm) return;
+
+    const fetchUrl = '{{ route("client.messages.fetch", $event) }}';
+    const storeUrl = '{{ route("client.messages.store", $event) }}';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+                   || '{{ csrf_token() }}';
+
+    // ID pesan terbesar yang sudah dimuat dari server saat halaman pertama kali load
+    let lastId = {{ $event->messages->last()?->id ?? 0 }};
+
+    // Helper: apakah user sedang di bagian bawah chat?
+    function isAtBottom() {
+        return msgBody.scrollHeight - msgBody.scrollTop - msgBody.clientHeight < 60;
+    }
+
+    function scrollToBottom() {
+        msgBody.scrollTop = msgBody.scrollHeight;
+    }
+
+    // Bangun elemen bubble baru dari data JSON
+    function buildBubble(msg) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-end gap-2 ' + (msg.is_me ? 'flex-row-reverse' : '');
+
+        const avatarChar = msg.pengirim_name.charAt(0).toUpperCase();
+        const avatarColor = msg.is_me ? 'bg-primary-600' : 'bg-slate-500';
+
+        wrapper.innerHTML = `
+            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
+                ${avatarChar}
+            </div>
+            <div class="max-w-[72%] space-y-1">
+                <p class="text-xs text-gray-400 ${msg.is_me ? 'text-right' : ''} px-1">
+                    ${msg.is_me ? 'Saya' : msg.pengirim_name} · ${msg.time}
+                </p>
+                <div class="px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${msg.is_me
+                    ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
+                    : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200'}">
+                    ${msg.isi_pesan.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+                </div>
+            </div>`;
+
+        return wrapper;
+    }
+
+    // Tambahkan pesan baru ke DOM
+    function appendMessages(messages) {
+        if (!messages.length) return;
+
+        // Hapus empty-state jika masih ada
+        const empty = msgBody.querySelector('.flex.flex-col.items-center');
+        if (empty) empty.remove();
+
+        const shouldScroll = isAtBottom();
+        messages.forEach(msg => {
+            msgBody.appendChild(buildBubble(msg));
+            lastId = Math.max(lastId, msg.id);
+        });
+        if (shouldScroll) scrollToBottom();
+    }
+
+    // Polling: ambil pesan baru setiap 3 detik
+    async function poll() {
+        try {
+            const res = await fetch(`${fetchUrl}?after_id=${lastId}`, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            appendMessages(data);
+        } catch (_) {}
+    }
+
+    // Scroll awal: ke pesan pertama unread jika ada, kalau tidak ke paling bawah
+    const firstUnread = document.getElementById('msg-first-unread');
+    if (firstUnread) {
+        firstUnread.scrollIntoView({ block: 'start' });
+        // Highlight sebentar lalu hilang
+        firstUnread.style.transition = 'background 1s ease';
+        firstUnread.style.background = 'rgba(239,68,68,0.08)';
+        firstUnread.style.borderRadius = '12px';
+        setTimeout(() => { firstUnread.style.background = ''; }, 2500);
+    } else {
+        scrollToBottom();
+    }
+
+    // Mulai polling
+    setInterval(poll, 3000);
+
+    // Kirim pesan via AJAX
+    msgForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const text = msgInput.value.trim();
+        if (!text) return;
+
+        msgInput.disabled = true;
+        msgBtn.disabled   = true;
+
+        try {
+            const res = await fetch(storeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ isi_pesan: text }),
+            });
+
+            if (res.ok) {
+                const msg = await res.json();
+                appendMessages([msg]);
+                msgInput.value = '';
+            }
+        } catch (_) {}
+
+        msgInput.disabled = false;
+        msgBtn.disabled   = false;
+        msgInput.focus();
+    });
+})();
 </script>
 @endpush
 

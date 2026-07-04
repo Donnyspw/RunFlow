@@ -44,14 +44,39 @@
                 {{-- Nav links --}}
                 <div class="hidden md:flex items-center gap-1">
                     @if(auth()->user()->isClient())
+                        @php
+                            $unreadCount = \App\Models\Message::whereHas('event', fn($q) => $q->where('id_client', auth()->id()))
+                                ->where('id_pengirim', '!=', auth()->id())
+                                ->whereNull('read_at')
+                                ->count();
+                        @endphp
                         <a href="{{ route('client.dashboard') }}" class="nav-link @yield('nav_dashboard')">Dashboard</a>
                         <a href="{{ route('client.events.index') }}" class="nav-link @yield('nav_events')">Event Saya</a>
-                        <a href="{{ route('client.messages.index') }}" class="nav-link @yield('nav_messages')">Pesan</a>
+                        <a href="{{ route('client.messages.index') }}" class="nav-link @yield('nav_messages') relative inline-flex items-center gap-1.5">
+                            Pesan
+                            @if($unreadCount > 0)
+                                <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full leading-none">
+                                    {{ $unreadCount > 99 ? '99+' : $unreadCount }}
+                                </span>
+                            @endif
+                        </a>
                     @else
+                        @php
+                            $eoUnreadCount = \App\Models\Message::where('id_pengirim', '!=', auth()->id())
+                                ->whereNull('read_at')
+                                ->count();
+                        @endphp
                         <a href="{{ route('eo.dashboard') }}" class="nav-link @yield('nav_dashboard')">Dashboard</a>
                         <a href="{{ route('eo.manage-events') }}" class="nav-link @yield('nav_events')">Kelola Event</a>
                         <a href="{{ route('eo.data-peserta') }}" class="nav-link @yield('nav_peserta')">Data Peserta</a>
-                        <a href="{{ route('eo.messages.index') }}" class="nav-link @yield('nav_messages')">Pesan</a>
+                        <a href="{{ route('eo.messages.index') }}" class="nav-link @yield('nav_messages') relative inline-flex items-center gap-1.5">
+                            Pesan
+                            @if($eoUnreadCount > 0)
+                                <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full leading-none">
+                                    {{ $eoUnreadCount > 99 ? '99+' : $eoUnreadCount }}
+                                </span>
+                            @endif
+                        </a>
                         <a href="{{ route('eo.users.index') }}" class="nav-link @yield('nav_users')">Pengguna</a>
                     @endif
                 </div>

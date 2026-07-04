@@ -26,6 +26,7 @@ Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->g
     Route::post('/events/{event}/chat', [Client\EventController::class, 'chat'])->name('events.chat');
 
     Route::get('/messages', [Client\MessageController::class, 'index'])->name('messages.index');
+    Route::get('/events/{event}/messages', [Client\MessageController::class, 'fetch'])->name('messages.fetch');
     Route::post('/events/{event}/messages', [Client\MessageController::class, 'store'])->name('messages.store');
 });
 
@@ -47,6 +48,7 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
     Route::get('/events/{event}/peserta', [EO\PesertaController::class, 'showPeserta'])->name('events.peserta');
 
     Route::get('/messages', [EO\MessageController::class, 'index'])->name('messages.index');
+    Route::get('/events/{event}/messages', [EO\MessageController::class, 'fetch'])->name('messages.fetch');
     Route::post('/events/{event}/messages', [EO\MessageController::class, 'store'])->name('messages.store');
 
     Route::get('/users', [EO\UserController::class, 'index'])->name('users.index');

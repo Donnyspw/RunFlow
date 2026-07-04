@@ -85,6 +85,21 @@ class EventController extends Controller
 
         $event->load(['progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba', 'aiChats.user']);
 
+        // Catat ID pesan pertama yang belum dibaca (dari EO) sebelum ditandai
+        $firstUnreadId = $event->messages
+            ->where('id_pengirim', '!=', auth()->id())
+            ->whereNull('read_at')
+            ->sortBy('id')
+            ->first()?->id;
+
+        // Tandai semua pesan dari EO sebagai sudah dibaca
+        if ($firstUnreadId) {
+            $event->messages()
+                ->where('id_pengirim', '!=', auth()->id())
+                ->whereNull('read_at')
+                ->update(['read_at' => now()]);
+        }
+
         $kategoriStats = $event->kategoriLomba->map(function ($kat) use ($event) {
             $terdaftar = $event->peserta->where('id_kategori_lomba', $kat->id)->count();
 
@@ -111,7 +126,7 @@ class EventController extends Controller
             '50+'   => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
         ];
 
-        return view('client.events.show', compact('event', 'stats', 'usiaGroups', 'kategoriStats'));
+        return view('client.events.show', compact('event', 'stats', 'usiaGroups', 'kategoriStats', 'firstUnreadId'));
     }
 
     public function chat(Request $request, Event $event)

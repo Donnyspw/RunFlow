@@ -252,35 +252,62 @@
             @endif
 
             {{-- Pesan --}}
-            <div class="card">
-                <h2 class="text-lg font-bold text-gray-900 mb-5">Pesan dengan Client</h2>
-                <div class="space-y-3 max-h-72 overflow-y-auto mb-4 pr-1">
+            <div class="card !p-0 overflow-hidden flex flex-col" style="height:340px;">
+                <div class="px-4 py-3 border-b border-gray-100 flex items-center gap-3 flex-shrink-0 bg-white">
+                    <div class="w-8 h-8 bg-accent-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-900 leading-none">Pesan dengan Client</p>
+                        <p class="text-xs text-gray-400 mt-0.5">{{ $event->messages->count() }} pesan</p>
+                    </div>
+                </div>
+
+                <div id="eo-msg-chat-body" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-gray-50">
                     @forelse($event->messages as $msg)
                     @php $isMe = $msg->id_pengirim === auth()->id(); @endphp
-                    <div class="flex gap-3 {{ $isMe ? 'flex-row-reverse' : '' }}">
-                        <div class="w-8 h-8 rounded-full {{ $isMe ? 'bg-accent-500' : 'bg-primary-600' }} flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                    <div class="flex items-end gap-2 {{ $isMe ? 'flex-row-reverse' : '' }}"
+                         {{ isset($firstUnreadId) && $msg->id === $firstUnreadId ? 'id=eo-msg-first-unread' : '' }}>
+                        <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm
+                            {{ $isMe ? 'bg-accent-500' : 'bg-primary-600' }}">
                             {{ strtoupper(substr($msg->pengirim->name, 0, 1)) }}
                         </div>
-                        <div class="max-w-xs">
-                            <div class="text-xs text-gray-400 mb-1 {{ $isMe ? 'text-right' : '' }}">{{ $msg->pengirim->name }} · {{ $msg->created_at->diffForHumans() }}</div>
-                            <div class="p-3 rounded-2xl text-sm {{ $isMe ? 'bg-accent-500 text-white rounded-tr-md' : 'bg-gray-100 text-gray-800 rounded-tl-md' }}">{{ $msg->isi_pesan }}</div>
+                        <div class="max-w-[72%] space-y-1">
+                            <p class="text-xs text-gray-400 {{ $isMe ? 'text-right' : '' }} px-1">
+                                {{ $isMe ? 'Saya' : $msg->pengirim->name }} · {{ $msg->created_at->format('H:i') }}
+                            </p>
+                            <div class="px-3.5 py-2.5 text-sm leading-relaxed shadow-sm
+                                {{ $isMe
+                                    ? 'bg-accent-500 text-white rounded-2xl rounded-br-sm'
+                                    : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200' }}">
+                                {{ $msg->isi_pesan }}
+                            </div>
                         </div>
                     </div>
                     @empty
-                    <div class="text-center py-8">
+                    <div class="flex flex-col items-center justify-center h-full py-8 text-center" id="eo-empty-msg">
                         <svg class="w-10 h-10 text-gray-200 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
                         <p class="text-gray-400 text-sm">Belum ada pesan dari Client.</p>
                     </div>
                     @endforelse
                 </div>
-                <form method="POST" action="{{ route('eo.messages.store', $event) }}" class="flex gap-2">
-                    @csrf
-                    <input type="text" name="isi_pesan" class="form-input flex-1 rounded-xl" placeholder="Balas pesan client..." required>
-                    <button type="submit" class="btn-primary rounded-xl whitespace-nowrap">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                        Kirim
-                    </button>
-                </form>
+
+                <div class="bg-white border-t border-gray-100 px-3 py-3 flex-shrink-0">
+                    <form id="eo-msg-form" class="flex items-center gap-2">
+                        @csrf
+                        <input id="eo-msg-input" type="text" required autocomplete="off"
+                            class="flex-1 px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-accent-400 focus:border-transparent placeholder-gray-400 transition-all"
+                            placeholder="Balas pesan client…">
+                        <button type="submit" id="eo-msg-btn"
+                            class="w-9 h-9 bg-accent-500 hover:bg-accent-600 text-white rounded-full flex items-center justify-center flex-shrink-0 transition-all shadow-sm hover:shadow active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
 
@@ -386,6 +413,128 @@ document.addEventListener('DOMContentLoaded', function () {
         onEnd: function () { refreshNumbers(); saveOrder(); }
     });
 });
+</script>
+
+<script>
+// ── AJAX Chat Real-time (EO) ────────────────────────────────────────────
+(function () {
+    const msgBody  = document.getElementById('eo-msg-chat-body');
+    const msgForm  = document.getElementById('eo-msg-form');
+    const msgInput = document.getElementById('eo-msg-input');
+    const msgBtn   = document.getElementById('eo-msg-btn');
+
+    if (!msgBody || !msgForm) return;
+
+    const fetchUrl  = '{{ route("eo.messages.fetch", $event) }}';
+    const storeUrl  = '{{ route("eo.messages.store", $event) }}';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+                    || '{{ csrf_token() }}';
+
+    let lastId = {{ $event->messages->last()?->id ?? 0 }};
+
+    function isAtBottom() {
+        return msgBody.scrollHeight - msgBody.scrollTop - msgBody.clientHeight < 60;
+    }
+
+    function scrollToBottom() {
+        msgBody.scrollTop = msgBody.scrollHeight;
+    }
+
+    function buildBubble(msg) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-end gap-2 ' + (msg.is_me ? 'flex-row-reverse' : '');
+
+        const avatarChar  = msg.pengirim_name.charAt(0).toUpperCase();
+        const avatarColor = msg.is_me ? 'bg-accent-500' : 'bg-primary-600';
+
+        wrapper.innerHTML = `
+            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
+                ${avatarChar}
+            </div>
+            <div class="max-w-[72%] space-y-1">
+                <p class="text-xs text-gray-400 ${msg.is_me ? 'text-right' : ''} px-1">
+                    ${msg.is_me ? 'Saya' : msg.pengirim_name} · ${msg.time}
+                </p>
+                <div class="px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${msg.is_me
+                    ? 'bg-accent-500 text-white rounded-2xl rounded-br-sm'
+                    : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200'}">
+                    ${msg.isi_pesan.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+                </div>
+            </div>`;
+
+        return wrapper;
+    }
+
+    function appendMessages(messages) {
+        if (!messages.length) return;
+        const empty = document.getElementById('eo-empty-msg');
+        if (empty) empty.remove();
+
+        const shouldScroll = isAtBottom();
+        messages.forEach(msg => {
+            msgBody.appendChild(buildBubble(msg));
+            lastId = Math.max(lastId, msg.id);
+        });
+        if (shouldScroll) scrollToBottom();
+    }
+
+    async function poll() {
+        try {
+            const res = await fetch(`${fetchUrl}?after_id=${lastId}`, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            appendMessages(data);
+        } catch (_) {}
+    }
+
+    // Scroll ke first unread jika ada, kalau tidak ke paling bawah
+    const firstUnread = document.getElementById('eo-msg-first-unread');
+    if (firstUnread) {
+        firstUnread.scrollIntoView({ block: 'start' });
+        firstUnread.style.transition = 'background 1s ease';
+        firstUnread.style.background = 'rgba(239,68,68,0.08)';
+        firstUnread.style.borderRadius = '12px';
+        setTimeout(() => { firstUnread.style.background = ''; }, 2500);
+    } else {
+        scrollToBottom();
+    }
+
+    setInterval(poll, 3000);
+
+    msgForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const text = msgInput.value.trim();
+        if (!text) return;
+
+        msgInput.disabled = true;
+        msgBtn.disabled   = true;
+
+        try {
+            const res = await fetch(storeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ isi_pesan: text }),
+            });
+
+            if (res.ok) {
+                const msg = await res.json();
+                appendMessages([msg]);
+                msgInput.value = '';
+            }
+        } catch (_) {}
+
+        msgInput.disabled = false;
+        msgBtn.disabled   = false;
+        msgInput.focus();
+    });
+})();
 </script>
 @endpush
 @endsection
