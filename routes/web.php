@@ -1,0 +1,46 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Client;
+use App\Http\Controllers\EO;
+
+Route::get('/', fn() => redirect('/login'));
+
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middleware('guest');
+Route::post('/login', [AuthController::class, 'login']);
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard')->middleware('auth');
+
+Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->group(function () {
+    Route::get('/dashboard', [Client\DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/events', [Client\EventController::class, 'index'])->name('events.index');
+    Route::get('/events/create', [Client\EventController::class, 'create'])->name('events.create');
+    Route::post('/events', [Client\EventController::class, 'store'])->name('events.store');
+    Route::get('/events/{event}', [Client\EventController::class, 'show'])->name('events.show');
+    Route::post('/events/{event}/chat', [Client\EventController::class, 'chat'])->name('events.chat');
+
+    Route::get('/messages', [Client\MessageController::class, 'index'])->name('messages.index');
+    Route::post('/events/{event}/messages', [Client\MessageController::class, 'store'])->name('messages.store');
+});
+
+Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(function () {
+    Route::get('/dashboard', [EO\DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/manage-events', [EO\EventController::class, 'index'])->name('manage-events');
+    Route::get('/events/{event}', [EO\EventController::class, 'show'])->name('events.show');
+    Route::patch('/events/{event}/status', [EO\EventController::class, 'updateStatus'])->name('events.update-status');
+    Route::post('/events/{event}/progress', [EO\EventController::class, 'storeProgress'])->name('events.progress.store');
+    Route::patch('/progress/{progress}', [EO\EventController::class, 'updateProgress'])->name('progress.update');
+
+    Route::get('/data-peserta', [EO\PesertaController::class, 'index'])->name('data-peserta');
+    Route::get('/events/{event}/upload-csv', [EO\PesertaController::class, 'showUpload'])->name('events.upload-csv');
+    Route::post('/events/{event}/upload-csv', [EO\PesertaController::class, 'uploadCsv'])->name('events.upload-csv.store');
+
+    Route::get('/messages', [EO\MessageController::class, 'index'])->name('messages.index');
+    Route::post('/events/{event}/messages', [EO\MessageController::class, 'store'])->name('messages.store');
+
+    Route::get('/users', [EO\UserController::class, 'index'])->name('users.index');
+    Route::patch('/users/{user}/toggle-status', [EO\UserController::class, 'toggleStatus'])->name('users.toggle-status');
+});

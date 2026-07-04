@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers\EO;
+
+use App\Http\Controllers\Controller;
+use App\Models\Event;
+use App\Models\EventProgress;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class EventController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $query = Event::with('client')->latest();
+
+        if ($request->filled('search')) {
+            $query->where('nama_event', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status_event', $request->status);
+        }
+
+        $events = $query->paginate(15)->withQueryString();
+
+        return view('eo.events.index', compact('events'));
+    }
+
+    public function show(Event $event): View
+    {
+        $event->load(['client', 'progress', 'messages.pengirim', 'peserta']);
+
+        $stats = [
+            'jumlah_peserta' => $event->peserta->count(),
+            'gender'         => $event->peserta->groupBy('gender')->map->count(),
+            'kategori'       => $event->peserta->groupBy('kategori')->map->count(),
+        ];
+
+        return view('eo.events.show', compact('event', 'stats'));
+    }
+
+    public function updateStatus(Request $request, Event $event): RedirectResponse
+    {
+        $request->validate([
+            'status_event' => ['required', 'in:Pending,In Progress,Done,Cancelled'],
+        ]);
+
+        $event->update(['status_event' => $request->status_event]);
+
+        return back()->with('success', 'Status event berhasil diperbarui.');
+    }
+
+    public function storeProgress(Request $request, Event $event): RedirectResponse
+    {
+        $request->validate([
+            'nama_tahapan'   => ['required', 'string', 'max:255'],
+            'status_tahapan' => ['required', 'in:Pending,On Progress,Done'],
+            'catatan'        => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        EventProgress::create([
+            'id_event'       => $event->id,
+            'nama_tahapan'   => $request->nama_tahapan,
+            'status_tahapan' => $request->status_tahapan,
+            'catatan'        => $request->catatan,
+        ]);
+
+        return back()->with('success', 'Progress berhasil ditambahkan.');
+    }
+
+    public function updateProgress(Request $request, EventProgress $progress): RedirectResponse
+    {
+        $request->validate([
+            'nama_tahapan'   => ['required', 'string', 'max:255'],
+            'status_tahapan' => ['required', 'in:Pending,On Progress,Done'],
+            'catatan'        => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $progress->update([
+            'nama_tahapan'   => $request->nama_tahapan,
+            'status_tahapan' => $request->status_tahapan,
+            'catatan'        => $request->catatan,
+        ]);
+
+        return back()->with('success', 'Progress berhasil diperbarui.');
+    }
+}

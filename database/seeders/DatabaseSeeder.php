@@ -1,0 +1,145 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\ClientProfile;
+use App\Models\EoProfile;
+use App\Models\Event;
+use App\Models\EventProgress;
+use App\Models\Message;
+use App\Models\PesertaEvent;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $client = User::create([
+            'name'       => 'BUMN Client',
+            'email'      => 'bumn.client@gmail.com',
+            'password'   => Hash::make('password123'),
+            'role'       => 'Client',
+            'status_akun' => 'Aktif',
+        ]);
+
+        ClientProfile::create([
+            'user_id'       => $client->id,
+            'nama_instansi' => 'PT BUMN Indonesia',
+            'no_hp'         => '081234567890',
+            'alamat'        => 'Jl. Sudirman No. 1, Jakarta',
+            'nama_pic'      => 'Budi Santoso',
+        ]);
+
+        $eo = User::create([
+            'name'       => 'Galang EO',
+            'email'      => 'galang@ayamsayur.id',
+            'password'   => Hash::make('password123'),
+            'role'       => 'EO',
+            'status_akun' => 'Aktif',
+        ]);
+
+        EoProfile::create([
+            'user_id'    => $eo->id,
+            'nama_staff' => 'Galang Ramadhan',
+            'jabatan'    => 'Event Manager',
+        ]);
+
+        $client2 = User::create([
+            'name'       => 'Dinas Pemuda',
+            'email'      => 'dinas.pemuda@pemprov.id',
+            'password'   => Hash::make('password123'),
+            'role'       => 'Client',
+            'status_akun' => 'Aktif',
+        ]);
+
+        ClientProfile::create([
+            'user_id'       => $client2->id,
+            'nama_instansi' => 'Dinas Pemuda & Olahraga',
+            'no_hp'         => '021-5678901',
+            'alamat'        => 'Jl. Pemuda No. 10, Jakarta',
+            'nama_pic'      => 'Siti Rahayu',
+        ]);
+
+        $event1 = Event::create([
+            'id_client'      => $client->id,
+            'nama_event'     => 'Jakarta Fun Run 2025',
+            'kategori_event' => 'Fun Run',
+            'target_peserta' => 500,
+            'tanggal_event'  => '2025-08-17',
+            'status_event'   => 'In Progress',
+        ]);
+
+        $event2 = Event::create([
+            'id_client'      => $client->id,
+            'nama_event'     => 'HUT RI Marathon 2025',
+            'kategori_event' => 'Marathon',
+            'target_peserta' => 1000,
+            'tanggal_event'  => '2025-08-17',
+            'status_event'   => 'Pending',
+        ]);
+
+        $event3 = Event::create([
+            'id_client'      => $client2->id,
+            'nama_event'     => 'Youth Run Festival',
+            'kategori_event' => 'Fun Run',
+            'target_peserta' => 300,
+            'tanggal_event'  => '2025-09-01',
+            'status_event'   => 'Pending',
+        ]);
+
+        EventProgress::create([
+            'id_event'       => $event1->id,
+            'nama_tahapan'   => 'Persiapan Venue',
+            'status_tahapan' => 'Done',
+            'catatan'        => 'Venue sudah dikonfirmasi di Monas.',
+        ]);
+
+        EventProgress::create([
+            'id_event'       => $event1->id,
+            'nama_tahapan'   => 'Pendaftaran Peserta',
+            'status_tahapan' => 'On Progress',
+            'catatan'        => 'Pendaftaran online sudah dibuka.',
+        ]);
+
+        EventProgress::create([
+            'id_event'       => $event1->id,
+            'nama_tahapan'   => 'Persiapan Logistik',
+            'status_tahapan' => 'Pending',
+            'catatan'        => null,
+        ]);
+
+        Message::create([
+            'id_event'    => $event1->id,
+            'id_pengirim' => $client->id,
+            'isi_pesan'   => 'Halo, bagaimana progress persiapan venue untuk Jakarta Fun Run?',
+        ]);
+
+        Message::create([
+            'id_event'    => $event1->id,
+            'id_pengirim' => $eo->id,
+            'isi_pesan'   => 'Venue sudah dikonfirmasi di area Monas. Semua persiapan berjalan lancar.',
+        ]);
+
+        $pesertaData = [
+            ['id_pendaftaran' => 'JFR-001', 'nama_peserta' => 'Ahmad Fauzi', 'gender' => 'L', 'usia' => 28, 'kategori' => '5K', 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-002', 'nama_peserta' => 'Siti Nurhaliza', 'gender' => 'P', 'usia' => 24, 'kategori' => '5K', 'ukuran_jersey' => 'S'],
+            ['id_pendaftaran' => 'JFR-003', 'nama_peserta' => 'Budi Hartono', 'gender' => 'L', 'usia' => 35, 'kategori' => '10K', 'ukuran_jersey' => 'L'],
+            ['id_pendaftaran' => 'JFR-004', 'nama_peserta' => 'Dewi Sartika', 'gender' => 'P', 'usia' => 31, 'kategori' => '10K', 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-005', 'nama_peserta' => 'Rizky Pratama', 'gender' => 'L', 'usia' => 22, 'kategori' => '5K', 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-006', 'nama_peserta' => 'Nurul Hidayah', 'gender' => 'P', 'usia' => 27, 'kategori' => 'Fun Run', 'ukuran_jersey' => 'S'],
+            ['id_pendaftaran' => 'JFR-007', 'nama_peserta' => 'Hendra Wijaya', 'gender' => 'L', 'usia' => 42, 'kategori' => '10K', 'ukuran_jersey' => 'XL'],
+            ['id_pendaftaran' => 'JFR-008', 'nama_peserta' => 'Fitri Ramadhani', 'gender' => 'P', 'usia' => 19, 'kategori' => 'Fun Run', 'ukuran_jersey' => 'XS'],
+            ['id_pendaftaran' => 'JFR-009', 'nama_peserta' => 'Agus Setiawan', 'gender' => 'L', 'usia' => 55, 'kategori' => '5K', 'ukuran_jersey' => 'L'],
+            ['id_pendaftaran' => 'JFR-010', 'nama_peserta' => 'Maya Puspita', 'gender' => 'P', 'usia' => 33, 'kategori' => '10K', 'ukuran_jersey' => 'M'],
+        ];
+
+        foreach ($pesertaData as $p) {
+            PesertaEvent::create(array_merge($p, [
+                'id_event'    => $event1->id,
+                'waktu_daftar' => now()->subDays(rand(1, 30)),
+            ]));
+        }
+    }
+}
