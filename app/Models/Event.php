@@ -40,6 +40,11 @@ class Event extends Model
         return $this->hasMany(Message::class, 'id_event');
     }
 
+    public function aiChats(): HasMany
+    {
+        return $this->hasMany(AiChat::class, 'id_event')->oldest();
+    }
+
     public function peserta(): HasMany
     {
         return $this->hasMany(PesertaEvent::class, 'id_event');

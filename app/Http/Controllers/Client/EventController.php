@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiChat;
 use App\Models\Event;
 use App\Models\EventKategoriLomba;
 use Illuminate\Http\Request;
@@ -82,7 +83,7 @@ class EventController extends Controller
     {
         $this->authorize('view', $event);
 
-        $event->load(['progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);
+        $event->load(['progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba', 'aiChats.user']);
 
         $kategoriStats = $event->kategoriLomba->map(function ($kat) use ($event) {
             $terdaftar = $event->peserta->where('id_kategori_lomba', $kat->id)->count();
@@ -126,7 +127,14 @@ class EventController extends Controller
         $context = $this->buildContext($event);
         $jawaban = $this->callLLM($request->pertanyaan, $context);
 
-        return back()->with('ai_response', $jawaban)->with('ai_question', $request->pertanyaan);
+        AiChat::create([
+            'id_event'   => $event->id,
+            'id_user'    => $request->user()->id,
+            'pertanyaan' => $request->pertanyaan,
+            'jawaban'    => $jawaban,
+        ]);
+
+        return back()->with('success', 'Jawaban AI berhasil disimpan.');
     }
 
     private function buildContext(Event $event): string

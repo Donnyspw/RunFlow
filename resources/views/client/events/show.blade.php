@@ -301,16 +301,18 @@
 
                 {{-- Chat body (scrollable) --}}
                 <div id="ai-chat-body" class="flex-1 overflow-y-auto px-5 py-5 space-y-5 bg-slate-50/70">
-                    @if(session('ai_response'))
+                    @forelse($event->aiChats as $aiChat)
                         {{-- User bubble --}}
                         <div class="flex items-end gap-2 flex-row-reverse">
                             <div class="w-8 h-8 bg-primary-600 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm">
-                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                                {{ strtoupper(substr($aiChat->user->name ?? auth()->user()->name, 0, 1)) }}
                             </div>
                             <div class="max-w-[72%] space-y-1">
-                                <p class="text-xs text-gray-400 text-right px-1">Saya</p>
+                                <p class="text-xs text-gray-400 text-right px-1">
+                                    Saya · {{ $aiChat->created_at->format('H:i') }}
+                                </p>
                                 <div class="bg-primary-600 text-white px-4 py-3 rounded-2xl rounded-br-sm text-sm leading-relaxed shadow-sm">
-                                    {{ session('ai_question') }}
+                                    {{ $aiChat->pertanyaan }}
                                 </div>
                             </div>
                         </div>
@@ -323,14 +325,16 @@
                                 </svg>
                             </div>
                             <div class="max-w-[92%] space-y-1">
-                                <p class="text-xs text-gray-400 px-1">Gemini AI</p>
+                                <p class="text-xs text-gray-400 px-1">
+                                    Gemini AI · {{ $aiChat->created_at->format('H:i') }}
+                                </p>
                                 <div class="bg-white border border-gray-200 px-5 py-4 rounded-2xl rounded-bl-sm shadow-sm">
-                                    <div id="ai-response-content" class="ai-markdown text-sm text-gray-700 leading-relaxed"
-                                        data-raw="{{ e(session('ai_response')) }}"></div>
+                                    <div class="ai-response-content ai-markdown text-sm text-gray-700 leading-relaxed"
+                                        data-raw="{{ e($aiChat->jawaban) }}"></div>
                                 </div>
                             </div>
                         </div>
-                    @else
+                    @empty
                         {{-- Empty state --}}
                         <div class="flex flex-col h-full justify-center py-3">
                             <div class="text-center px-3 mb-5">
@@ -370,7 +374,7 @@
                                 </button>
                             </div>
                         </div>
-                    @endif
+                    @endforelse
                 </div>
 
                 {{-- Input area --}}
@@ -491,13 +495,14 @@
 <script>
 // Render markdown AI + auto-scroll kedua chat ke bawah
 (function () {
-    const el      = document.getElementById('ai-response-content');
     const aiBody  = document.getElementById('ai-chat-body');
     const msgBody = document.getElementById('msg-chat-body');
 
-    if (el && typeof marked !== 'undefined') {
+    if (typeof marked !== 'undefined') {
         marked.setOptions({ breaks: true, gfm: true });
-        el.innerHTML = marked.parse(el.getAttribute('data-raw') || '');
+        document.querySelectorAll('.ai-response-content').forEach(function (el) {
+            el.innerHTML = marked.parse(el.getAttribute('data-raw') || '');
+        });
     }
     if (aiBody)  aiBody.scrollTop  = aiBody.scrollHeight;
     if (msgBody) msgBody.scrollTop = msgBody.scrollHeight;
