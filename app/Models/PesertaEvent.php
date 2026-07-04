@@ -11,6 +11,7 @@ class PesertaEvent extends Model
 
     protected $fillable = [
         'id_event',
+        'id_kategori_lomba',
         'id_pendaftaran',
         'nama_peserta',
         'gender',
@@ -30,5 +31,10 @@ class PesertaEvent extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'id_event');
+    }
+
+    public function kategoriLomba(): BelongsTo
+    {
+        return $this->belongsTo(EventKategoriLomba::class, 'id_kategori_lomba');
     }
 }

@@ -39,7 +39,7 @@
             <div class="card">
                 <h2 class="text-lg font-semibold mb-4">Informasi Event</h2>
                 <div class="grid grid-cols-2 gap-4 text-sm">
-                    <div><p class="text-gray-400">Kategori</p><p class="font-medium">{{ $event->kategori_event }}</p></div>
+                    <div><p class="text-gray-400">Jenis Event</p><p class="font-medium">{{ $event->kategori_event }}</p></div>
                     <div><p class="text-gray-400">Target Peserta</p><p class="font-medium">{{ number_format($event->target_peserta) }}</p></div>
                     <div><p class="text-gray-400">Peserta Terdaftar</p><p class="font-medium">{{ $stats['jumlah_peserta'] }}</p></div>
                     <div><p class="text-gray-400">Status</p>@include('components.status-badge', ['status' => $event->status_event])</div>
@@ -96,12 +96,55 @@
                 @endif
             </div>
 
+            {{-- Kategori Lomba (read-only dari Client) --}}
+            <div class="card">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold">Kategori Lomba</h2>
+                    <div class="flex gap-2">
+                        <a href="{{ route('eo.events.peserta', $event) }}" class="btn-secondary text-xs py-1.5">Lihat Peserta</a>
+                        <a href="{{ route('eo.events.upload-csv', $event) }}" class="btn-primary text-xs py-1.5">Upload CSV</a>
+                    </div>
+                </div>
+                @if($event->kategoriLomba->isEmpty())
+                    <p class="text-gray-400 text-sm">Client belum mendefinisikan kategori lomba.</p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-left text-xs text-gray-500 uppercase border-b">
+                                    <th class="pb-2 pr-4">Kategori</th>
+                                    <th class="pb-2 pr-4">Terdaftar</th>
+                                    <th class="pb-2 pr-4">Kuota</th>
+                                    <th class="pb-2 pr-4">Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-50">
+                                @foreach($kategoriStats as $kat)
+                                <tr>
+                                    <td class="py-2 pr-4 font-medium">{{ $kat['nama'] }}</td>
+                                    <td class="py-2 pr-4">{{ $kat['terdaftar'] }}</td>
+                                    <td class="py-2 pr-4">{{ $kat['kuota'] }}</td>
+                                    <td class="py-2 pr-4">
+                                        <div class="flex items-center gap-2">
+                                            <div class="flex-1 bg-gray-100 rounded-full h-2 max-w-[120px]">
+                                                <div class="h-2 rounded-full bg-primary-600" style="width: {{ $kat['persen'] }}%"></div>
+                                            </div>
+                                            <span class="text-xs text-gray-500">{{ $kat['persen'] }}%</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+
             {{-- Peserta stats --}}
             @if($stats['jumlah_peserta'] > 0)
             <div class="card">
                 <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-semibold">Data Peserta</h2>
-                    <a href="{{ route('eo.events.upload-csv', $event) }}" class="btn-secondary text-xs py-1.5">Upload CSV</a>
+                    <h2 class="text-lg font-semibold">Ringkasan Demografi</h2>
                 </div>
                 <div class="grid grid-cols-2 gap-4 text-sm">
                     <div>
@@ -111,9 +154,9 @@
                         @endforeach
                     </div>
                     <div>
-                        <p class="text-gray-400 mb-2">Kategori</p>
-                        @foreach($stats['kategori'] as $k => $c)
-                            <div class="flex justify-between mb-1"><span>{{ $k ?: 'N/A' }}</span><span class="font-medium">{{ $c }}</span></div>
+                        <p class="text-gray-400 mb-2">Kategori Lomba</p>
+                        @foreach($kategoriStats as $kat)
+                            <div class="flex justify-between mb-1"><span>{{ $kat['nama'] }}</span><span class="font-medium">{{ $kat['terdaftar'] }}</span></div>
                         @endforeach
                     </div>
                 </div>
@@ -121,7 +164,9 @@
             @else
             <div class="card flex items-center justify-between">
                 <p class="text-gray-500 text-sm">Belum ada data peserta untuk event ini.</p>
+                @if($event->kategoriLomba->isNotEmpty())
                 <a href="{{ route('eo.events.upload-csv', $event) }}" class="btn-primary text-xs">Upload CSV Peserta</a>
+                @endif
             </div>
             @endif
 

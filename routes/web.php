@@ -37,6 +37,7 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
     Route::get('/data-peserta', [EO\PesertaController::class, 'index'])->name('data-peserta');
     Route::get('/events/{event}/upload-csv', [EO\PesertaController::class, 'showUpload'])->name('events.upload-csv');
     Route::post('/events/{event}/upload-csv', [EO\PesertaController::class, 'uploadCsv'])->name('events.upload-csv.store');
+    Route::get('/events/{event}/peserta', [EO\PesertaController::class, 'showPeserta'])->name('events.peserta');
 
     Route::get('/messages', [EO\MessageController::class, 'index'])->name('messages.index');
     Route::post('/events/{event}/messages', [EO\MessageController::class, 'store'])->name('messages.store');

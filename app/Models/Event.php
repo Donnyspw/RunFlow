@@ -45,6 +45,16 @@ class Event extends Model
         return $this->hasMany(PesertaEvent::class, 'id_event');
     }
 
+    public function kategoriLomba(): HasMany
+    {
+        return $this->hasMany(EventKategoriLomba::class, 'id_event')->orderBy('urutan');
+    }
+
+    public function getTotalKuotaKategoriAttribute(): int
+    {
+        return $this->kategoriLomba->sum('kuota');
+    }
+
     public function getJumlahPesertaAttribute(): int
     {
         return $this->peserta()->count();

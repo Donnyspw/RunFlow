@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Models\EventKategoriLomba;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
@@ -15,6 +17,7 @@ class EventController extends Controller
     {
         $events = $request->user()
             ->events()
+            ->withCount('peserta')
             ->latest()
             ->paginate(10);
 
@@ -23,17 +26,29 @@ class EventController extends Controller
 
     public function create(): View
     {
-        return view('client.events.create');
+        $jenisEventOptions = config('runflow.jenis_event', []);
+        $kategoriPresets = config('runflow.kategori_lomba_presets', []);
+
+        return view('client.events.create', compact('jenisEventOptions', 'kategoriPresets'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $jenisEventOptions = config('runflow.jenis_event', []);
+
         $validated = $request->validate([
             'nama_event'     => ['required', 'string', 'max:255'],
-            'kategori_event' => ['required', 'string', 'max:255'],
+            'kategori_event' => ['required', Rule::in($jenisEventOptions)],
             'target_peserta' => ['required', 'integer', 'min:1'],
             'tanggal_event'  => ['required', 'date'],
             'file_tor'       => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+            'kategori_lomba'           => ['required', 'array', 'min:1'],
+            'kategori_lomba.*.nama'    => ['required', 'string', 'max:100'],
+            'kategori_lomba.*.kuota'   => ['required', 'integer', 'min:1'],
+        ], [
+            'kategori_lomba.required' => 'Minimal satu kategori lomba harus diisi.',
+            'kategori_lomba.*.nama.required' => 'Nama kategori lomba wajib diisi.',
+            'kategori_lomba.*.kuota.required' => 'Kuota kategori lomba wajib diisi.',
         ]);
 
         $filePath = null;
@@ -41,7 +56,7 @@ class EventController extends Controller
             $filePath = $request->file('file_tor')->store('tor', 'public');
         }
 
-        $request->user()->events()->create([
+        $event = $request->user()->events()->create([
             'nama_event'     => $validated['nama_event'],
             'kategori_event' => $validated['kategori_event'],
             'target_peserta' => $validated['target_peserta'],
@@ -49,6 +64,15 @@ class EventController extends Controller
             'file_tor'       => $filePath,
             'status_event'   => 'Pending',
         ]);
+
+        foreach ($validated['kategori_lomba'] as $index => $kat) {
+            EventKategoriLomba::create([
+                'id_event'      => $event->id,
+                'nama_kategori' => trim($kat['nama']),
+                'kuota'         => (int) $kat['kuota'],
+                'urutan'        => $index,
+            ]);
+        }
 
         return redirect()->route('client.events.index')
             ->with('success', 'Event berhasil dibuat.');
@@ -58,23 +82,35 @@ class EventController extends Controller
     {
         $this->authorize('view', $event);
 
-        $event->load(['progress', 'messages.pengirim', 'peserta']);
+        $event->load(['progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);
+
+        $kategoriStats = $event->kategoriLomba->map(function ($kat) use ($event) {
+            $terdaftar = $event->peserta->where('id_kategori_lomba', $kat->id)->count();
+
+            return [
+                'id'         => $kat->id,
+                'nama'       => $kat->nama_kategori,
+                'kuota'      => $kat->kuota,
+                'terdaftar'  => $terdaftar,
+                'persen'     => $kat->kuota > 0 ? min(100, round(($terdaftar / $kat->kuota) * 100, 1)) : 0,
+                'sisa'       => max(0, $kat->kuota - $terdaftar),
+            ];
+        });
 
         $stats = [
-            'jumlah_peserta'    => $event->peserta->count(),
-            'gender'            => $event->peserta->groupBy('gender')->map->count(),
-            'kategori'          => $event->peserta->groupBy('kategori')->map->count(),
+            'jumlah_peserta' => $event->peserta->count(),
+            'gender'         => $event->peserta->groupBy('gender')->map->count(),
         ];
 
         $usiaGroups = [
-            'under_20' => $event->peserta->filter(fn($p) => $p->usia < 20)->count(),
-            '20-29'    => $event->peserta->filter(fn($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
-            '30-39'    => $event->peserta->filter(fn($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
-            '40-49'    => $event->peserta->filter(fn($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
-            '50plus'   => $event->peserta->filter(fn($p) => $p->usia >= 50)->count(),
+            'under_20' => $event->peserta->filter(fn ($p) => $p->usia !== null && $p->usia < 20)->count(),
+            '20-29'    => $event->peserta->filter(fn ($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
+            '30-39'    => $event->peserta->filter(fn ($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
+            '40-49'    => $event->peserta->filter(fn ($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
+            '50plus'   => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
         ];
 
-        return view('client.events.show', compact('event', 'stats', 'usiaGroups'));
+        return view('client.events.show', compact('event', 'stats', 'usiaGroups', 'kategoriStats'));
     }
 
     public function chat(Request $request, Event $event)
@@ -85,7 +121,7 @@ class EventController extends Controller
             'pertanyaan' => ['required', 'string', 'max:1000'],
         ]);
 
-        $event->load(['peserta', 'progress']);
+        $event->load(['peserta', 'progress', 'kategoriLomba']);
 
         $context = $this->buildContext($event);
         $jawaban = $this->callLLM($request->pertanyaan, $context);
@@ -95,22 +131,25 @@ class EventController extends Controller
 
     private function buildContext(Event $event): string
     {
-        $peserta    = $event->peserta;
-        $jumlah     = $peserta->count();
-        $laki       = $peserta->where('gender', 'L')->count();
-        $perempuan  = $peserta->where('gender', 'P')->count();
-        $kategori   = $peserta->groupBy('kategori')->map->count()->toArray();
-        $progress   = $event->progress->map(fn($p) => "{$p->nama_tahapan} ({$p->status_tahapan})")->join(', ');
+        $peserta   = $event->peserta;
+        $jumlah    = $peserta->count();
+        $laki      = $peserta->where('gender', 'L')->count();
+        $perempuan = $peserta->where('gender', 'P')->count();
+        $progress  = $event->progress->map(fn ($p) => "{$p->nama_tahapan} ({$p->status_tahapan})")->join(', ');
 
-        $kategoriStr = collect($kategori)->map(fn($c, $k) => "$k: $c")->join(', ');
+        $kategoriLombaStr = $event->kategoriLomba->map(function ($kat) use ($peserta) {
+            $terdaftar = $peserta->where('id_kategori_lomba', $kat->id)->count();
+
+            return "{$kat->nama_kategori}: {$terdaftar}/{$kat->kuota}";
+        })->join(', ');
 
         return "Event: {$event->nama_event}\n"
-            . "Kategori: {$event->kategori_event}\n"
+            . "Jenis Event: {$event->kategori_event}\n"
             . "Tanggal: {$event->tanggal_event->format('d M Y')}\n"
             . "Target Peserta: {$event->target_peserta}\n"
             . "Jumlah Peserta Terdaftar: $jumlah\n"
             . "Gender - Laki-laki: $laki, Perempuan: $perempuan\n"
-            . "Kategori Peserta: $kategoriStr\n"
+            . "Kategori Lomba: $kategoriLombaStr\n"
             . "Progress Tahapan: $progress\n"
             . "Status Event: {$event->status_event}";
     }
@@ -134,13 +173,14 @@ class EventController extends Controller
                 $response = $client->post($apiUrl . '?key=' . $apiKey, [
                     'json' => [
                         'contents' => [
-                            ['parts' => [['text' => $prompt]]]
-                        ]
+                            ['parts' => [['text' => $prompt]]],
+                        ],
                     ],
                     'headers' => ['Content-Type' => 'application/json'],
                 ]);
 
                 $data = json_decode($response->getBody()->getContents(), true);
+
                 return $data['candidates'][0]['content']['parts'][0]['text'] ?? 'Tidak ada jawaban dari AI.';
             }
 
@@ -156,6 +196,7 @@ class EventController extends Controller
             ]);
 
             $data = json_decode($response->getBody()->getContents(), true);
+
             return $data['choices'][0]['message']['content'] ?? 'Tidak ada jawaban dari AI.';
         } catch (\Exception $e) {
             return 'Gagal menghubungi layanan AI: ' . $e->getMessage();

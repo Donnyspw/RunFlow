@@ -21,7 +21,7 @@
                     <thead>
                         <tr class="text-left text-xs text-gray-500 uppercase border-b">
                             <th class="pb-3 pr-4">Nama Event</th>
-                            <th class="pb-3 pr-4">Kategori</th>
+                            <th class="pb-3 pr-4">Jenis Event</th>
                             <th class="pb-3 pr-4">Tanggal</th>
                             <th class="pb-3 pr-4">Target</th>
                             <th class="pb-3 pr-4">Status</th>

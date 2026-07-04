@@ -107,6 +107,17 @@
         </div>
     @endif
 
+    @if(session('import_errors') && count(session('import_errors')) > 0)
+        <div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800 text-sm">
+            <p class="font-medium mb-2">Beberapa baris CSV dilewati:</p>
+            <ul class="list-disc list-inside space-y-1 max-h-40 overflow-y-auto">
+                @foreach(session('import_errors') as $err)
+                    <li>{{ $err }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if($errors->any())
         <div class="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
             <ul class="list-disc list-inside space-y-1">

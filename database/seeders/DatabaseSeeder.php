@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\ClientProfile;
 use App\Models\EoProfile;
 use App\Models\Event;
+use App\Models\EventKategoriLomba;
 use App\Models\EventProgress;
 use App\Models\Message;
 use App\Models\PesertaEvent;
@@ -17,10 +18,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $client = User::create([
-            'name'       => 'BUMN Client',
-            'email'      => 'bumn.client@gmail.com',
-            'password'   => Hash::make('password123'),
-            'role'       => 'Client',
+            'name'        => 'BUMN Client',
+            'email'       => 'bumn.client@gmail.com',
+            'password'    => Hash::make('password123'),
+            'role'        => 'Client',
             'status_akun' => 'Aktif',
         ]);
 
@@ -33,10 +34,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $eo = User::create([
-            'name'       => 'Galang EO',
-            'email'      => 'galang@ayamsayur.id',
-            'password'   => Hash::make('password123'),
-            'role'       => 'EO',
+            'name'        => 'Galang EO',
+            'email'       => 'galang@ayamsayur.id',
+            'password'    => Hash::make('password123'),
+            'role'        => 'EO',
             'status_akun' => 'Aktif',
         ]);
 
@@ -47,10 +48,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $client2 = User::create([
-            'name'       => 'Dinas Pemuda',
-            'email'      => 'dinas.pemuda@pemprov.id',
-            'password'   => Hash::make('password123'),
-            'role'       => 'Client',
+            'name'        => 'Dinas Pemuda',
+            'email'       => 'dinas.pemuda@pemprov.id',
+            'password'    => Hash::make('password123'),
+            'role'        => 'Client',
             'status_akun' => 'Aktif',
         ]);
 
@@ -71,6 +72,27 @@ class DatabaseSeeder extends Seeder
             'status_event'   => 'In Progress',
         ]);
 
+        $kat5K = EventKategoriLomba::create([
+            'id_event'      => $event1->id,
+            'nama_kategori' => '5K',
+            'kuota'         => 300,
+            'urutan'        => 0,
+        ]);
+
+        $kat10K = EventKategoriLomba::create([
+            'id_event'      => $event1->id,
+            'nama_kategori' => '10K',
+            'kuota'         => 150,
+            'urutan'        => 1,
+        ]);
+
+        $katFunRun = EventKategoriLomba::create([
+            'id_event'      => $event1->id,
+            'nama_kategori' => 'Fun Run',
+            'kuota'         => 50,
+            'urutan'        => 2,
+        ]);
+
         $event2 = Event::create([
             'id_client'      => $client->id,
             'nama_event'     => 'HUT RI Marathon 2025',
@@ -80,6 +102,9 @@ class DatabaseSeeder extends Seeder
             'status_event'   => 'Pending',
         ]);
 
+        EventKategoriLomba::create(['id_event' => $event2->id, 'nama_kategori' => '21K', 'kuota' => 400, 'urutan' => 0]);
+        EventKategoriLomba::create(['id_event' => $event2->id, 'nama_kategori' => '42K', 'kuota' => 600, 'urutan' => 1]);
+
         $event3 = Event::create([
             'id_client'      => $client2->id,
             'nama_event'     => 'Youth Run Festival',
@@ -88,6 +113,9 @@ class DatabaseSeeder extends Seeder
             'tanggal_event'  => '2025-09-01',
             'status_event'   => 'Pending',
         ]);
+
+        EventKategoriLomba::create(['id_event' => $event3->id, 'nama_kategori' => '5K', 'kuota' => 200, 'urutan' => 0]);
+        EventKategoriLomba::create(['id_event' => $event3->id, 'nama_kategori' => 'Fun Run', 'kuota' => 100, 'urutan' => 1]);
 
         EventProgress::create([
             'id_event'       => $event1->id,
@@ -123,22 +151,26 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $pesertaData = [
-            ['id_pendaftaran' => 'JFR-001', 'nama_peserta' => 'Ahmad Fauzi', 'gender' => 'L', 'usia' => 28, 'kategori' => '5K', 'ukuran_jersey' => 'M'],
-            ['id_pendaftaran' => 'JFR-002', 'nama_peserta' => 'Siti Nurhaliza', 'gender' => 'P', 'usia' => 24, 'kategori' => '5K', 'ukuran_jersey' => 'S'],
-            ['id_pendaftaran' => 'JFR-003', 'nama_peserta' => 'Budi Hartono', 'gender' => 'L', 'usia' => 35, 'kategori' => '10K', 'ukuran_jersey' => 'L'],
-            ['id_pendaftaran' => 'JFR-004', 'nama_peserta' => 'Dewi Sartika', 'gender' => 'P', 'usia' => 31, 'kategori' => '10K', 'ukuran_jersey' => 'M'],
-            ['id_pendaftaran' => 'JFR-005', 'nama_peserta' => 'Rizky Pratama', 'gender' => 'L', 'usia' => 22, 'kategori' => '5K', 'ukuran_jersey' => 'M'],
-            ['id_pendaftaran' => 'JFR-006', 'nama_peserta' => 'Nurul Hidayah', 'gender' => 'P', 'usia' => 27, 'kategori' => 'Fun Run', 'ukuran_jersey' => 'S'],
-            ['id_pendaftaran' => 'JFR-007', 'nama_peserta' => 'Hendra Wijaya', 'gender' => 'L', 'usia' => 42, 'kategori' => '10K', 'ukuran_jersey' => 'XL'],
-            ['id_pendaftaran' => 'JFR-008', 'nama_peserta' => 'Fitri Ramadhani', 'gender' => 'P', 'usia' => 19, 'kategori' => 'Fun Run', 'ukuran_jersey' => 'XS'],
-            ['id_pendaftaran' => 'JFR-009', 'nama_peserta' => 'Agus Setiawan', 'gender' => 'L', 'usia' => 55, 'kategori' => '5K', 'ukuran_jersey' => 'L'],
-            ['id_pendaftaran' => 'JFR-010', 'nama_peserta' => 'Maya Puspita', 'gender' => 'P', 'usia' => 33, 'kategori' => '10K', 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-001', 'nama_peserta' => 'Ahmad Fauzi', 'gender' => 'L', 'usia' => 28, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-002', 'nama_peserta' => 'Siti Nurhaliza', 'gender' => 'P', 'usia' => 24, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'S'],
+            ['id_pendaftaran' => 'JFR-003', 'nama_peserta' => 'Budi Hartono', 'gender' => 'L', 'usia' => 35, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'L'],
+            ['id_pendaftaran' => 'JFR-004', 'nama_peserta' => 'Dewi Sartika', 'gender' => 'P', 'usia' => 31, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-005', 'nama_peserta' => 'Rizky Pratama', 'gender' => 'L', 'usia' => 22, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-006', 'nama_peserta' => 'Nurul Hidayah', 'gender' => 'P', 'usia' => 27, 'kategori' => 'Fun Run', 'kat' => $katFunRun, 'ukuran_jersey' => 'S'],
+            ['id_pendaftaran' => 'JFR-007', 'nama_peserta' => 'Hendra Wijaya', 'gender' => 'L', 'usia' => 42, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'XL'],
+            ['id_pendaftaran' => 'JFR-008', 'nama_peserta' => 'Fitri Ramadhani', 'gender' => 'P', 'usia' => 19, 'kategori' => 'Fun Run', 'kat' => $katFunRun, 'ukuran_jersey' => 'XS'],
+            ['id_pendaftaran' => 'JFR-009', 'nama_peserta' => 'Agus Setiawan', 'gender' => 'L', 'usia' => 55, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'L'],
+            ['id_pendaftaran' => 'JFR-010', 'nama_peserta' => 'Maya Puspita', 'gender' => 'P', 'usia' => 33, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'M'],
         ];
 
         foreach ($pesertaData as $p) {
+            $kat = $p['kat'];
+            unset($p['kat']);
+
             PesertaEvent::create(array_merge($p, [
-                'id_event'    => $event1->id,
-                'waktu_daftar' => now()->subDays(rand(1, 30)),
+                'id_event'          => $event1->id,
+                'id_kategori_lomba' => $kat->id,
+                'waktu_daftar'      => now()->subDays(rand(1, 30)),
             ]));
         }
     }

@@ -30,15 +30,26 @@ class EventController extends Controller
 
     public function show(Event $event): View
     {
-        $event->load(['client', 'progress', 'messages.pengirim', 'peserta']);
+        $event->load(['client', 'progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);
+
+        $kategoriStats = $event->kategoriLomba->map(function ($kat) use ($event) {
+            $terdaftar = $event->peserta->where('id_kategori_lomba', $kat->id)->count();
+
+            return [
+                'nama'      => $kat->nama_kategori,
+                'kuota'     => $kat->kuota,
+                'terdaftar' => $terdaftar,
+                'persen'    => $kat->kuota > 0 ? min(100, round(($terdaftar / $kat->kuota) * 100, 1)) : 0,
+                'sisa'      => max(0, $kat->kuota - $terdaftar),
+            ];
+        });
 
         $stats = [
             'jumlah_peserta' => $event->peserta->count(),
             'gender'         => $event->peserta->groupBy('gender')->map->count(),
-            'kategori'       => $event->peserta->groupBy('kategori')->map->count(),
         ];
 
-        return view('eo.events.show', compact('event', 'stats'));
+        return view('eo.events.show', compact('event', 'stats', 'kategoriStats'));
     }
 
     public function updateStatus(Request $request, Event $event): RedirectResponse
