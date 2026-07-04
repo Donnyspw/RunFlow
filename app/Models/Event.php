@@ -86,7 +86,7 @@ class Event extends Model
                 SUM(CASE WHEN usia BETWEEN 20 AND 29 THEN 1 ELSE 0 END) as '20-29',
                 SUM(CASE WHEN usia BETWEEN 30 AND 39 THEN 1 ELSE 0 END) as '30-39',
                 SUM(CASE WHEN usia BETWEEN 40 AND 49 THEN 1 ELSE 0 END) as '40-49',
-                SUM(CASE WHEN usia >= 50 THEN 1 ELSE 0 END) as '50plus'
+                SUM(CASE WHEN usia >= 50 THEN 1 ELSE 0 END) as '50+'
             ")
             ->first()
             ?->toArray() ?? [];

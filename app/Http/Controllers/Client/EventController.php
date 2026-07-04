@@ -107,7 +107,7 @@ class EventController extends Controller
             '20-29'    => $event->peserta->filter(fn ($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
             '30-39'    => $event->peserta->filter(fn ($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
             '40-49'    => $event->peserta->filter(fn ($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
-            '50plus'   => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
+            '50+'   => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
         ];
 
         return view('client.events.show', compact('event', 'stats', 'usiaGroups', 'kategoriStats'));
