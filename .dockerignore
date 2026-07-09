@@ -5,6 +5,8 @@ npm-debug.log
 vendor
 .env
 .env.*
+bootstrap/cache/packages.php
+bootstrap/cache/services.php
 storage/logs/*.log
 storage/framework/cache/*
 storage/framework/sessions/*
