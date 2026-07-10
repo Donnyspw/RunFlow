@@ -21,7 +21,10 @@ services:
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
     volumes:
-      - ./storage:/var/www/html/storage
+      # Bind mount: perubahan kode lokal (Blade, PHP, routes) langsung terbaca tanpa rebuild
+      - .:/var/www/html
+      # Pertahankan vendor dari image agar tidak bentrok dengan host (Windows/PHP berbeda)
+      - runflow-vendor:/var/www/html/vendor
     depends_on:
       mariadb:
         condition: service_healthy
@@ -47,3 +50,4 @@ services:
 
 volumes:
   mariadb-data:
+  runflow-vendor:

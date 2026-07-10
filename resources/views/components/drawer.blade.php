@@ -1,0 +1,63 @@
+@props([
+    'id',
+    'title',
+    'subtitle' => null,
+    'accent' => 'primary',
+])
+
+@php
+    $accentMap = [
+        'primary' => [
+            'icon' => 'bg-primary-600',
+            'ring' => 'focus:ring-primary-400',
+        ],
+        'purple' => [
+            'icon' => 'bg-purple-600',
+            'ring' => 'focus:ring-purple-400',
+        ],
+        'accent' => [
+            'icon' => 'bg-accent-500',
+            'ring' => 'focus:ring-accent-400',
+        ],
+    ];
+    $theme = $accentMap[$accent] ?? $accentMap['primary'];
+@endphp
+
+<div id="{{ $id }}"
+     class="drawer-root fixed inset-0 z-50 hidden"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="{{ $id }}-title">
+    <div class="drawer-overlay absolute inset-0 bg-gray-900/40 backdrop-blur-[1px] transition-opacity"
+         data-drawer-close="{{ $id }}"></div>
+
+    <div class="drawer-panel absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col transform transition-transform duration-200 ease-out translate-x-full">
+        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0 bg-white">
+            <div class="flex items-center gap-3 min-w-0">
+                @if(isset($icon))
+                    <div class="w-10 h-10 {{ $theme['icon'] }} rounded-xl flex items-center justify-center flex-shrink-0 text-white">
+                        {{ $icon }}
+                    </div>
+                @endif
+                <div class="min-w-0">
+                    <p id="{{ $id }}-title" class="font-bold text-gray-900 text-base leading-tight truncate">{{ $title }}</p>
+                    @if($subtitle)
+                        <p class="text-xs text-gray-400 mt-0.5 truncate">{{ $subtitle }}</p>
+                    @endif
+                </div>
+            </div>
+            <button type="button"
+                    data-drawer-close="{{ $id }}"
+                    class="w-9 h-9 rounded-xl border border-gray-200 text-gray-400 hover:text-gray-600 hover:border-gray-300 flex items-center justify-center transition-all flex-shrink-0 {{ $theme['ring'] }} focus:outline-none focus:ring-2"
+                    aria-label="Tutup">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex-1 min-h-0 flex flex-col">
+            {{ $slot }}
+        </div>
+    </div>
+</div>

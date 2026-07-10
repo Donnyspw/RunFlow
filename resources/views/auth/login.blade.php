@@ -1,58 +1,52 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — RunFlow</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="min-h-screen bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 flex items-center justify-center p-4">
+@extends('layouts.auth')
 
-<div class="w-full max-w-md">
-    {{-- Logo --}}
-    <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl shadow-lg mb-4">
-            <svg class="w-9 h-9 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+@section('title', 'Login')
+
+@section('hero_title')
+Kelola event lari<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-accent-400 to-orange-300">dari satu tempat.</span>
+@endsection
+
+@section('hero_subtitle')
+Pantau progress, kelola peserta, dan komunikasi dengan EO — semua terintegrasi dalam satu dashboard.
+@endsection
+
+@section('content')
+<div>
+    <div class="mb-7">
+        <div class="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-600/25 mb-5 lg:hidden">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
             </svg>
         </div>
-        <h1 class="text-3xl font-bold text-white">RunFlow</h1>
-        <p class="text-blue-200 text-sm mt-1">Platform Manajemen Event Lari</p>
+        <h2 class="text-[1.65rem] font-extrabold text-slate-900 tracking-tight leading-tight">Masuk ke akun Anda</h2>
+        <p class="text-slate-500 text-sm mt-1.5">Selamat datang kembali. Lanjutkan kelola event Anda.</p>
     </div>
 
-    {{-- Card --}}
-    <div class="bg-white rounded-2xl shadow-2xl p-8">
-        <h2 class="text-xl font-semibold text-gray-800 mb-6">Masuk ke Akun Anda</h2>
-
-        @if($errors->any())
-            <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+    @if($errors->any())
+        <div class="mb-5 flex gap-3 p-3.5 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div>
                 @foreach($errors->all() as $error)
                     <p>{{ $error }}</p>
                 @endforeach
             </div>
-        @endif
-
-        <a href="{{ route('auth.google.redirect') }}"
-           class="w-full mb-5 inline-flex items-center justify-center gap-3 border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-2.5 rounded-lg transition text-sm">
-            <svg class="w-5 h-5" viewBox="0 0 48 48">
-                <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303C33.654 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
-                <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
-                <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
-                <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 01-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
-            </svg>
-            Masuk dengan Google
-        </a>
-
-        <div class="relative mb-5">
-            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
-            <div class="relative flex justify-center text-xs"><span class="bg-white px-2 text-gray-400">atau masuk dengan email</span></div>
         </div>
+    @endif
 
-        <form method="POST" action="/login" class="space-y-5">
-            @csrf
+    <x-google-auth-button label="Masuk dengan Google" class="mb-5" />
 
-            <div>
-                <label for="email" class="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+    <div class="relative mb-5">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+        <div class="relative flex justify-center text-xs"><span class="bg-white px-3 text-slate-400 font-medium">atau masuk dengan email</span></div>
+    </div>
+
+    <form method="POST" action="/login" class="space-y-4" id="login-form">
+        @csrf
+
+        <div>
+            <label for="email" class="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
+            <div class="auth-input flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 transition-all duration-200">
+                <svg class="w-[18px] h-[18px] text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                 <input
                     type="email"
                     id="email"
@@ -60,55 +54,86 @@
                     value="{{ old('email') }}"
                     required
                     autofocus
-                    class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="flex-1 bg-transparent py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                     placeholder="nama@email.com"
                 >
             </div>
+        </div>
 
-            <div>
-                <label for="password" class="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+        <div>
+            <label for="password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+            <div class="auth-input flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 transition-all duration-200">
+                <svg class="w-[18px] h-[18px] text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                 <input
                     type="password"
                     id="password"
                     name="password"
                     required
-                    class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="flex-1 bg-transparent py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                     placeholder="••••••••"
                 >
             </div>
+        </div>
 
-            <div class="flex items-center">
-                <input type="checkbox" id="remember" name="remember" class="rounded border-gray-300 text-blue-600">
-                <label for="remember" class="ml-2 text-sm text-gray-600">Ingat saya</label>
-            </div>
+        <div class="flex items-center justify-between pt-0.5">
+            <label class="flex items-center gap-2 cursor-pointer group">
+                <input type="checkbox" id="remember" name="remember" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500/30">
+                <span class="text-sm text-slate-600 group-hover:text-slate-800 transition-colors">Ingat saya</span>
+            </label>
+        </div>
 
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm">
-                Masuk
+        <button type="submit" class="w-full relative overflow-hidden bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold py-3 rounded-xl transition-all duration-300 text-sm shadow-lg shadow-primary-600/25 hover:shadow-xl hover:shadow-primary-600/30 hover:-translate-y-px active:translate-y-0">
+            Masuk ke RunFlow
+        </button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-500">
+        Belum punya akun Client?
+        <a href="{{ route('register') }}" class="text-primary-600 hover:text-primary-700 font-bold hover:underline underline-offset-2">Daftar gratis</a>
+    </p>
+
+    <div class="mt-7 pt-6 border-t border-slate-100">
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest text-center mb-3">Coba akun demo</p>
+        <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-demo-email="bumn.client@gmail.com" data-demo-password="password123"
+                class="demo-fill group text-left bg-slate-50 hover:bg-primary-50 border border-slate-200 hover:border-primary-200 rounded-xl p-3 transition-all duration-200 hover:shadow-sm">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-6 h-6 rounded-lg bg-primary-100 group-hover:bg-primary-200 flex items-center justify-center transition-colors">
+                        <svg class="w-3 h-3 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                    </span>
+                    <p class="font-bold text-slate-800 text-xs">Client</p>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate">bumn.client@gmail.com</p>
+                <p class="text-[10px] text-primary-500 font-semibold mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">Klik untuk isi otomatis →</p>
             </button>
-        </form>
-
-        <p class="mt-5 text-center text-sm text-gray-500">
-            Belum punya akun Client?
-            <a href="{{ route('register') }}" class="text-blue-600 hover:underline font-medium">Daftar sekarang</a>
-        </p>
-
-        <div class="mt-6 pt-5 border-t border-gray-100">
-            <p class="text-xs text-gray-400 text-center">Akun Demo:</p>
-            <div class="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-500">
-                <div class="bg-gray-50 rounded p-2">
-                    <p class="font-medium text-gray-700">Client</p>
-                    <p>bumn.client@gmail.com</p>
-                    <p>password123</p>
+            <button type="button" data-demo-email="galang@ayamsayur.id" data-demo-password="password123"
+                class="demo-fill group text-left bg-slate-50 hover:bg-accent-50 border border-slate-200 hover:border-accent-200 rounded-xl p-3 transition-all duration-200 hover:shadow-sm">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-6 h-6 rounded-lg bg-accent-100 group-hover:bg-accent-100 flex items-center justify-center transition-colors">
+                        <svg class="w-3 h-3 text-accent-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </span>
+                    <p class="font-bold text-slate-800 text-xs">Event Organizer</p>
                 </div>
-                <div class="bg-gray-50 rounded p-2">
-                    <p class="font-medium text-gray-700">EO</p>
-                    <p>galang@ayamsayur.id</p>
-                    <p>password123</p>
-                </div>
-            </div>
+                <p class="text-[11px] text-slate-500 truncate">galang@ayamsayur.id</p>
+                <p class="text-[10px] text-accent-600 font-semibold mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">Klik untuk isi otomatis →</p>
+            </button>
         </div>
     </div>
 </div>
+@endsection
 
-</body>
-</html>
+@push('scripts')
+<script>
+document.querySelectorAll('.demo-fill').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.getElementById('email').value = btn.dataset.demoEmail;
+        document.getElementById('password').value = btn.dataset.demoPassword;
+        document.getElementById('email').closest('.auth-input').classList.add('ring-2', 'ring-primary-500/20');
+        document.getElementById('password').closest('.auth-input').classList.add('ring-2', 'ring-primary-500/20');
+        setTimeout(() => {
+            document.querySelectorAll('.auth-input').forEach(el => el.classList.remove('ring-2', 'ring-primary-500/20'));
+        }, 600);
+    });
+});
+</script>
+@endpush

@@ -32,7 +32,7 @@
                     $unreadCnt  = $event->messages->where('id_pengirim', '!=', auth()->id())->whereNull('read_at')->count();
                     $hasUnread  = $unreadCnt > 0;
                 @endphp
-                <a href="{{ route('eo.events.show', $event) }}"
+                <a href="{{ route('eo.events.show', ['event' => $event, 'open' => 'chat']) }}"
                    class="flex items-center gap-4 px-5 py-4 transition-colors group {{ $hasUnread ? 'bg-primary-50 hover:bg-primary-100' : 'hover:bg-gray-50 active:bg-gray-100' }}">
 
                     {{-- Avatar event --}}

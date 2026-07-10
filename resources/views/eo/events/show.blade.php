@@ -25,17 +25,30 @@
             </div>
         </div>
 
-        {{-- Update Status --}}
-        <form method="POST" action="{{ route('eo.events.update-status', $event) }}" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
-            @csrf @method('PATCH')
-            <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <select name="status_event" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
-                @foreach(['Pending', 'In Progress', 'Done', 'Cancelled'] as $s)
-                    <option value="{{ $s }}" @selected($event->status_event === $s)>{{ $s }}</option>
-                @endforeach
-            </select>
-            <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan</button>
-        </form>
+        <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" data-drawer-open="drawer-chat-client"
+                class="relative inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                </svg>
+                Pesan Client
+                @if($firstUnreadId)
+                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-white rounded-full"></span>
+                @endif
+            </button>
+
+            {{-- Update Status --}}
+            <form method="POST" action="{{ route('eo.events.update-status', $event) }}" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
+                @csrf @method('PATCH')
+                <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <select name="status_event" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
+                    @foreach(['Pending', 'In Progress', 'Done', 'Cancelled'] as $s)
+                        <option value="{{ $s }}" @selected($event->status_event === $s)>{{ $s }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan</button>
+            </form>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -250,65 +263,6 @@
                 @endif
             </div>
             @endif
-
-            {{-- Pesan --}}
-            <div class="card !p-0 overflow-hidden flex flex-col" style="height:340px;">
-                <div class="px-4 py-3 border-b border-gray-100 flex items-center gap-3 flex-shrink-0 bg-white">
-                    <div class="w-8 h-8 bg-accent-500 rounded-full flex items-center justify-center flex-shrink-0">
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-bold text-gray-900 leading-none">Pesan dengan Client</p>
-                        <p class="text-xs text-gray-400 mt-0.5">{{ $event->messages->count() }} pesan</p>
-                    </div>
-                </div>
-
-                <div id="eo-msg-chat-body" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-gray-50">
-                    @forelse($event->messages as $msg)
-                    @php $isMe = $msg->id_pengirim === auth()->id(); @endphp
-                    <div class="flex items-end gap-2 {{ $isMe ? 'flex-row-reverse' : '' }}"
-                         {{ isset($firstUnreadId) && $msg->id === $firstUnreadId ? 'id=eo-msg-first-unread' : '' }}>
-                        <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm
-                            {{ $isMe ? 'bg-accent-500' : 'bg-primary-600' }}">
-                            {{ strtoupper(substr($msg->pengirim->name, 0, 1)) }}
-                        </div>
-                        <div class="max-w-[72%] space-y-1">
-                            <p class="text-xs text-gray-400 {{ $isMe ? 'text-right' : '' }} px-1">
-                                {{ $isMe ? 'Saya' : $msg->pengirim->name }} · {{ $msg->created_at->format('H:i') }}
-                            </p>
-                            <div class="px-3.5 py-2.5 text-sm leading-relaxed shadow-sm
-                                {{ $isMe
-                                    ? 'bg-accent-500 text-white rounded-2xl rounded-br-sm'
-                                    : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200' }}">
-                                {{ $msg->isi_pesan }}
-                            </div>
-                        </div>
-                    </div>
-                    @empty
-                    <div class="flex flex-col items-center justify-center h-full py-8 text-center" id="eo-empty-msg">
-                        <svg class="w-10 h-10 text-gray-200 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-                        <p class="text-gray-400 text-sm">Belum ada pesan dari Client.</p>
-                    </div>
-                    @endforelse
-                </div>
-
-                <div class="bg-white border-t border-gray-100 px-3 py-3 flex-shrink-0">
-                    <form id="eo-msg-form" class="flex items-center gap-2">
-                        @csrf
-                        <input id="eo-msg-input" type="text" required autocomplete="off"
-                            class="flex-1 px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-accent-400 focus:border-transparent placeholder-gray-400 transition-all"
-                            placeholder="Balas pesan client…">
-                        <button type="submit" id="eo-msg-btn"
-                            class="w-9 h-9 bg-accent-500 hover:bg-accent-600 text-white rounded-full flex items-center justify-center flex-shrink-0 transition-all shadow-sm hover:shadow active:scale-95">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                            </svg>
-                        </button>
-                    </form>
-                </div>
-            </div>
         </div>
 
         {{-- Sidebar --}}
@@ -372,9 +326,76 @@
             </div>
         </div>
     </div>
+
+    {{-- Drawer: Pesan Client --}}
+    <x-drawer id="drawer-chat-client" title="Pesan dengan Client" :subtitle="$event->messages->count() . ' pesan'" accent="accent">
+        <x-slot:icon>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+        </x-slot:icon>
+        @include('eo.events.partials.chat-panel')
+    </x-drawer>
 </div>
 
 @push('scripts')
+<script>
+// ── Drawer open/close ───────────────────────────────────────────────────
+(function () {
+    function openDrawer(id) {
+        const root = document.getElementById(id);
+        if (!root) return;
+        root.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            root.querySelector('.drawer-panel')?.classList.remove('translate-x-full');
+        });
+        document.body.style.overflow = 'hidden';
+        if (id === 'drawer-chat-client') {
+            setTimeout(() => document.getElementById('eo-msg-input')?.focus(), 250);
+        }
+    }
+
+    function closeDrawer(id) {
+        const root = document.getElementById(id);
+        if (!root) return;
+        root.querySelector('.drawer-panel')?.classList.add('translate-x-full');
+        setTimeout(() => {
+            root.classList.add('hidden');
+            if (!document.querySelector('.drawer-root:not(.hidden)')) {
+                document.body.style.overflow = '';
+            }
+        }, 200);
+    }
+
+    window.openDrawer = openDrawer;
+    window.closeDrawer = closeDrawer;
+
+    document.addEventListener('click', function (e) {
+        const openBtn = e.target.closest('[data-drawer-open]');
+        if (openBtn) {
+            e.preventDefault();
+            openDrawer(openBtn.dataset.drawerOpen);
+            return;
+        }
+        const closeBtn = e.target.closest('[data-drawer-close]');
+        if (closeBtn) {
+            e.preventDefault();
+            closeDrawer(closeBtn.dataset.drawerClose);
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.drawer-root:not(.hidden)').forEach(el => closeDrawer(el.id));
+    });
+
+    @if($firstUnreadId || request('open') === 'chat')
+    document.addEventListener('DOMContentLoaded', function () {
+        openDrawer('drawer-chat-client');
+    });
+    @endif
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
