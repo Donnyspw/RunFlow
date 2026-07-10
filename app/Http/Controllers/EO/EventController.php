@@ -11,23 +11,6 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $query = Event::with('client')->latest();
-
-        if ($request->filled('search')) {
-            $query->where('nama_event', 'like', '%' . $request->search . '%');
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status_event', $request->status);
-        }
-
-        $events = $query->paginate(15)->withQueryString();
-
-        return view('eo.events.index', compact('events'));
-    }
-
     public function show(Event $event): View
     {
         $event->load(['client', 'progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);

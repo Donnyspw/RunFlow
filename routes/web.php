@@ -33,7 +33,7 @@ Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->g
 Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(function () {
     Route::get('/dashboard', [EO\DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/manage-events', [EO\EventController::class, 'index'])->name('manage-events');
+    Route::get('/manage-events', fn (\Illuminate\Http\Request $request) => redirect()->route('eo.dashboard', $request->query()))->name('manage-events');
     Route::get('/events/{event}', [EO\EventController::class, 'show'])->name('events.show');
     Route::patch('/events/{event}/status', [EO\EventController::class, 'updateStatus'])->name('events.update-status');
     Route::post('/events/{event}/progress', [EO\EventController::class, 'storeProgress'])->name('events.progress.store');

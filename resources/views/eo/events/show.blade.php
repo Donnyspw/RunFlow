@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $event->nama_event)
-@section('nav_events', 'active')
+@section('nav_dashboard', 'active')
 
 @section('content')
 <div class="space-y-6">
@@ -8,7 +8,7 @@
     {{-- Header --}}
     <div class="flex items-start justify-between flex-wrap gap-4">
         <div class="flex items-center gap-3">
-            <a href="{{ route('eo.manage-events') }}" class="w-9 h-9 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 hover:border-gray-300 transition-all shadow-sm">
+            <a href="{{ route('eo.dashboard') }}" class="w-9 h-9 bg-white border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 hover:border-gray-300 transition-all shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                 </svg>
