@@ -154,16 +154,16 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $pesertaData = [
-            ['id_pendaftaran' => 'JFR-001', 'nama_peserta' => 'Ahmad Fauzi', 'gender' => 'L', 'usia' => 28, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'M'],
-            ['id_pendaftaran' => 'JFR-002', 'nama_peserta' => 'Siti Nurhaliza', 'gender' => 'P', 'usia' => 24, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'S'],
-            ['id_pendaftaran' => 'JFR-003', 'nama_peserta' => 'Budi Hartono', 'gender' => 'L', 'usia' => 35, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'L'],
-            ['id_pendaftaran' => 'JFR-004', 'nama_peserta' => 'Dewi Sartika', 'gender' => 'P', 'usia' => 31, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'M'],
-            ['id_pendaftaran' => 'JFR-005', 'nama_peserta' => 'Rizky Pratama', 'gender' => 'L', 'usia' => 22, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'M'],
-            ['id_pendaftaran' => 'JFR-006', 'nama_peserta' => 'Nurul Hidayah', 'gender' => 'P', 'usia' => 27, 'kategori' => 'Fun Run', 'kat' => $katFunRun, 'ukuran_jersey' => 'S'],
-            ['id_pendaftaran' => 'JFR-007', 'nama_peserta' => 'Hendra Wijaya', 'gender' => 'L', 'usia' => 42, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'XL'],
-            ['id_pendaftaran' => 'JFR-008', 'nama_peserta' => 'Fitri Ramadhani', 'gender' => 'P', 'usia' => 19, 'kategori' => 'Fun Run', 'kat' => $katFunRun, 'ukuran_jersey' => 'XS'],
-            ['id_pendaftaran' => 'JFR-009', 'nama_peserta' => 'Agus Setiawan', 'gender' => 'L', 'usia' => 55, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'L'],
-            ['id_pendaftaran' => 'JFR-010', 'nama_peserta' => 'Maya Puspita', 'gender' => 'P', 'usia' => 33, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'M'],
+            ['id_pendaftaran' => 'JFR-001', 'nama_peserta' => 'Ahmad Fauzi', 'gender' => 'L', 'usia' => 28, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'M', 'nominal_pembayaran' => 150000],
+            ['id_pendaftaran' => 'JFR-002', 'nama_peserta' => 'Siti Nurhaliza', 'gender' => 'P', 'usia' => 24, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'S', 'nominal_pembayaran' => 120000],
+            ['id_pendaftaran' => 'JFR-003', 'nama_peserta' => 'Budi Hartono', 'gender' => 'L', 'usia' => 35, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'L', 'nominal_pembayaran' => 250000],
+            ['id_pendaftaran' => 'JFR-004', 'nama_peserta' => 'Dewi Sartika', 'gender' => 'P', 'usia' => 31, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'M', 'nominal_pembayaran' => 250000],
+            ['id_pendaftaran' => 'JFR-005', 'nama_peserta' => 'Rizky Pratama', 'gender' => 'L', 'usia' => 22, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'M', 'nominal_pembayaran' => 150000],
+            ['id_pendaftaran' => 'JFR-006', 'nama_peserta' => 'Nurul Hidayah', 'gender' => 'P', 'usia' => 27, 'kategori' => 'Fun Run', 'kat' => $katFunRun, 'ukuran_jersey' => 'S', 'nominal_pembayaran' => 100000],
+            ['id_pendaftaran' => 'JFR-007', 'nama_peserta' => 'Hendra Wijaya', 'gender' => 'L', 'usia' => 42, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'XL', 'nominal_pembayaran' => 250000],
+            ['id_pendaftaran' => 'JFR-008', 'nama_peserta' => 'Fitri Ramadhani', 'gender' => 'P', 'usia' => 19, 'kategori' => 'Fun Run', 'kat' => $katFunRun, 'ukuran_jersey' => 'XS', 'nominal_pembayaran' => 100000],
+            ['id_pendaftaran' => 'JFR-009', 'nama_peserta' => 'Agus Setiawan', 'gender' => 'L', 'usia' => 55, 'kategori' => '5K', 'kat' => $kat5K, 'ukuran_jersey' => 'L', 'nominal_pembayaran' => 120000],
+            ['id_pendaftaran' => 'JFR-010', 'nama_peserta' => 'Maya Puspita', 'gender' => 'P', 'usia' => 33, 'kategori' => '10K', 'kat' => $kat10K, 'ukuran_jersey' => 'M', 'nominal_pembayaran' => 250000],
         ];
 
         foreach ($pesertaData as $p) {

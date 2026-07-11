@@ -126,6 +126,69 @@
                 @endif
             </div>
 
+            {{-- Statistik Revenue --}}
+            @if($stats['jumlah_peserta'] > 0)
+            <div class="card">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-9 h-9 bg-emerald-50 rounded-xl flex items-center justify-center">
+                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-900">Statistik Revenue</h2>
+                        <p class="text-xs text-gray-400">Pendapatan dari {{ $stats['jumlah_peserta'] }} peserta terdaftar</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-emerald-50 rounded-xl p-4 text-center border border-emerald-100">
+                        <div class="text-2xl font-extrabold text-emerald-600">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
+                        <div class="text-xs text-emerald-700 font-medium mt-1">Total Revenue</div>
+                    </div>
+                    <div class="bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+                        <div class="text-2xl font-extrabold text-gray-800">Rp {{ number_format($rataRataBayar, 0, ',', '.') }}</div>
+                        <div class="text-xs text-gray-500 font-medium mt-1">Rata-rata per Peserta</div>
+                    </div>
+                </div>
+
+                @if($revenueStats->isNotEmpty())
+                <div class="overflow-x-auto mb-6">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-xs text-gray-400 border-b border-gray-100">
+                                <th class="pb-3 font-medium">Kategori</th>
+                                <th class="pb-3 font-medium text-center">Peserta</th>
+                                <th class="pb-3 font-medium text-right">Rata-rata</th>
+                                <th class="pb-3 font-medium text-right">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            @foreach($revenueStats as $rev)
+                            <tr>
+                                <td class="py-3 font-semibold text-gray-800">{{ $rev['nama'] }}</td>
+                                <td class="py-3 text-center text-gray-600">{{ $rev['terdaftar'] }}</td>
+                                <td class="py-3 text-right text-gray-500">Rp {{ number_format($rev['rata_harga'], 0, ',', '.') }}</td>
+                                <td class="py-3 text-right font-bold text-emerald-600">Rp {{ number_format($rev['revenue'], 0, ',', '.') }}</td>
+                            </tr>
+                            @endforeach
+                            <tr class="border-t border-gray-200">
+                                <td class="pt-3 font-bold text-gray-900" colspan="3">Total</td>
+                                <td class="pt-3 text-right font-extrabold text-emerald-600">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                @if($totalRevenue > 0)
+                <div class="h-64">
+                    <canvas id="chartRevenue"></canvas>
+                </div>
+                @endif
+                @endif
+            </div>
+            @endif
+
             {{-- ============================================================ --}}
             {{-- DEMOGRAFI PESERTA — Grafik Interaktif (FR-003)               --}}
             {{-- ============================================================ --}}
@@ -845,6 +908,64 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // ── 4. Bar Chart — Revenue per Kategori ─────────────────────────────
+    @if($totalRevenue > 0)
+    const ctxRevenue = document.getElementById('chartRevenue');
+    if (ctxRevenue) {
+        new Chart(ctxRevenue, {
+            type: 'bar',
+            data: {
+                labels: @json($revenueStats->pluck('nama')),
+                datasets: [{
+                    label: 'Revenue (Rp)',
+                    data: @json($revenueStats->pluck('revenue')),
+                    backgroundColor: 'rgba(16,185,129,0.85)',
+                    hoverBackgroundColor: 'rgba(5,150,105,1)',
+                    borderRadius: 6,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(17,24,39,0.92)',
+                        titleColor: '#f9fafb',
+                        bodyColor: '#d1d5db',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ' Rp ' + ctx.raw.toLocaleString('id-ID');
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            font: { size: 11 },
+                            callback: function(value) {
+                                if (value >= 1000000) return 'Rp ' + (value / 1000000).toFixed(1) + 'jt';
+                                if (value >= 1000) return 'Rp ' + (value / 1000).toFixed(0) + 'rb';
+                                return 'Rp ' + value;
+                            }
+                        },
+                        grid: { color: 'rgba(0,0,0,0.04)' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 } }
+                    }
+                }
+            }
+        });
+    }
+    @endif
 });
 </script>
 @endpush

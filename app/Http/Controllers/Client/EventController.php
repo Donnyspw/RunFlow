@@ -115,7 +115,35 @@ class EventController extends Controller
             '50+'   => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
         ];
 
-        return view('client.events.show', compact('event', 'stats', 'usiaGroups', 'kategoriStats', 'firstUnreadId'));
+        $revenueStats = $event->kategoriLomba->map(function ($kat) use ($event) {
+            $pesertaKat = $event->peserta->where('id_kategori_lomba', $kat->id);
+            $terdaftar = $pesertaKat->count();
+            $revenue = $pesertaKat->sum('nominal_pembayaran');
+
+            return [
+                'id'         => $kat->id,
+                'nama'       => $kat->nama_kategori,
+                'terdaftar'  => $terdaftar,
+                'revenue'    => $revenue,
+                'rata_harga' => $terdaftar > 0 ? (int) round($pesertaKat->avg('nominal_pembayaran')) : 0,
+            ];
+        });
+
+        $totalRevenue = $event->peserta->sum('nominal_pembayaran');
+        $rataRataBayar = $stats['jumlah_peserta'] > 0
+            ? (int) round($event->peserta->avg('nominal_pembayaran'))
+            : 0;
+
+        return view('client.events.show', compact(
+            'event',
+            'stats',
+            'usiaGroups',
+            'kategoriStats',
+            'firstUnreadId',
+            'revenueStats',
+            'totalRevenue',
+            'rataRataBayar',
+        ));
     }
 
     public function chat(Request $request, Event $event)
@@ -164,6 +192,13 @@ class EventController extends Controller
             return "{$kat->nama_kategori}: {$terdaftar}/{$kat->kuota}";
         })->join(', ');
 
+        $totalRevenue = $peserta->sum('nominal_pembayaran');
+        $revenuePerKategori = $event->kategoriLomba->map(function ($kat) use ($peserta) {
+            $revenue = $peserta->where('id_kategori_lomba', $kat->id)->sum('nominal_pembayaran');
+
+            return "{$kat->nama_kategori}: Rp " . number_format($revenue, 0, ',', '.');
+        })->join(', ');
+
         return "Event: {$event->nama_event}\n"
             . "Jenis Event: {$event->kategori_event}\n"
             . "Tanggal: {$event->tanggal_event->format('d M Y')}\n"
@@ -171,6 +206,8 @@ class EventController extends Controller
             . "Jumlah Peserta Terdaftar: $jumlah\n"
             . "Gender - Laki-laki: $laki, Perempuan: $perempuan\n"
             . "Kategori Lomba: $kategoriLombaStr\n"
+            . "Total Revenue: Rp " . number_format($totalRevenue, 0, ',', '.') . "\n"
+            . "Revenue per Kategori: $revenuePerKategori\n"
             . "Progress Tahapan: $progress\n"
             . "Status Event: {$event->status_event}";
     }

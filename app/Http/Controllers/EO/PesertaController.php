@@ -94,6 +94,18 @@ class PesertaController extends Controller
                 $gender = 'L';
             }
 
+            $nominalRaw = trim($data['nominal_pembayaran'] ?? '');
+            if ($nominalRaw !== '' && ! is_numeric($nominalRaw)) {
+                $errors[] = "Baris {$rowNumber}: nominal_pembayaran harus berupa angka.";
+                continue;
+            }
+
+            $nominal = $nominalRaw !== '' ? (int) $nominalRaw : 0;
+            if ($nominal < 0) {
+                $errors[] = "Baris {$rowNumber}: nominal_pembayaran tidak boleh negatif.";
+                continue;
+            }
+
             PesertaEvent::create([
                 'id_event'           => $event->id,
                 'id_kategori_lomba'  => $resolved->id,
@@ -104,6 +116,7 @@ class PesertaController extends Controller
                 'kategori'           => $resolved->nama_kategori,
                 'ukuran_jersey'      => trim($data['ukuran_jersey'] ?? ''),
                 'waktu_daftar'       => ! empty($data['waktu_daftar']) ? $data['waktu_daftar'] : now(),
+                'nominal_pembayaran' => $nominal,
             ]);
 
             $preview[$resolved->nama_kategori] = ($preview[$resolved->nama_kategori] ?? 0) + 1;

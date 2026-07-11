@@ -43,8 +43,9 @@
 
             <div class="bg-blue-50 rounded-lg p-4 text-sm space-y-2">
                 <p class="font-medium text-blue-800">Format CSV:</p>
-                <code class="text-blue-700 text-xs font-mono block">id_pendaftaran, nama_peserta, gender, usia, kategori, ukuran_jersey, waktu_daftar</code>
+                <code class="text-blue-700 text-xs font-mono block">id_pendaftaran, nama_peserta, gender, usia, kategori, ukuran_jersey, waktu_daftar, nominal_pembayaran</code>
                 <p class="text-blue-600 text-xs"><strong>kategori</strong> wajib match salah satu kategori lomba di atas.</p>
+                <p class="text-blue-600 text-xs"><strong>nominal_pembayaran</strong>: angka dalam Rupiah (contoh: 150000). Kosongkan jika 0.</p>
                 <p class="text-blue-600 text-xs">Normalisasi otomatis: <code>5km</code> → <code>5K</code>, <code>10 km</code> → <code>10K</code>, <code>fun run</code> → <code>Fun Run</code></p>
                 <p class="text-blue-600 text-xs"><strong>gender</strong>: L atau P</p>
             </div>

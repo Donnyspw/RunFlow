@@ -19,6 +19,7 @@ class PesertaEvent extends Model
         'kategori',
         'ukuran_jersey',
         'waktu_daftar',
+        'nominal_pembayaran',
     ];
 
     protected function casts(): array
