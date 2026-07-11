@@ -9,7 +9,6 @@ use App\Models\EventKategoriLomba;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class EventController extends Controller
@@ -43,7 +42,7 @@ class EventController extends Controller
 
         $filePath = null;
         if ($request->hasFile('file_tor')) {
-            $filePath = $request->file('file_tor')->store('tor', 'public');
+            $filePath = $request->file('file_tor')->store('tor');
         }
 
         $event = $request->user()->events()->create([

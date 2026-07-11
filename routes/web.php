@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\EO;
+use App\Http\Controllers\EventTorController;
 
 Route::get('/', fn () => view('welcome'))->name('home');
 
@@ -15,6 +16,10 @@ Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle'])
 Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback')->middleware('guest');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard')->middleware('auth');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/events/{event}/tor', [EventTorController::class, 'download'])->name('events.tor.download');
+});
 
 Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->group(function () {
     Route::get('/dashboard', [Client\DashboardController::class, 'index'])->name('dashboard');

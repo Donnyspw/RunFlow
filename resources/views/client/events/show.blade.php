@@ -326,7 +326,7 @@
                     </div>
                     @if($event->file_tor)
                     <div class="pt-2 border-t border-gray-100">
-                        <a href="{{ Storage::url($event->file_tor) }}" target="_blank"
+                        <a href="{{ route('events.tor.download', $event) }}" target="_blank"
                            class="flex items-center gap-2 text-primary-600 hover:text-primary-700 text-sm font-semibold">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             Download File TOR
@@ -650,14 +650,14 @@ function fillPrompt(text) {
         const avatarColor = msg.is_me ? 'bg-primary-600' : 'bg-slate-500';
 
         wrapper.innerHTML = `
-            <div class="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
+            <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
                 ${avatarChar}
             </div>
-            <div class="max-w-[72%] space-y-1">
+            <div class="min-w-0 max-w-[75%] space-y-1">
                 <p class="text-xs text-gray-400 ${msg.is_me ? 'text-right' : ''} px-1">
                     ${msg.is_me ? 'Saya' : msg.pengirim_name} · ${msg.time}
                 </p>
-                <div class="px-3.5 py-2.5 text-sm leading-relaxed shadow-sm ${msg.is_me
+                <div class="px-4 py-3 text-sm leading-relaxed shadow-sm break-words ${msg.is_me
                     ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
                     : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200'}">
                     ${msg.isi_pesan.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
@@ -711,6 +711,13 @@ function fillPrompt(text) {
     // Mulai polling
     setInterval(poll, 3000);
 
+    msgInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            msgForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+    });
+
     // Kirim pesan via AJAX
     msgForm.addEventListener('submit', async function (e) {
         e.preventDefault();
@@ -736,6 +743,7 @@ function fillPrompt(text) {
                 const msg = await res.json();
                 appendMessages([msg]);
                 msgInput.value = '';
+                msgInput.style.height = 'auto';
             }
         } catch (_) {}
 
