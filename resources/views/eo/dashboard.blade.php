@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Event')
+@section('title', 'Dashboard')
 @section('nav_dashboard', 'active')
 
 @section('content')
@@ -7,7 +7,7 @@
 
     {{-- Page Header --}}
     <div>
-        <h1 class="text-2xl font-bold text-gray-900">Event</h1>
+        <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
         <p class="text-gray-500 text-sm mt-1">Selamat datang, {{ auth()->user()->name }} — kelola semua event dari Client</p>
     </div>
 

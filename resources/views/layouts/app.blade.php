@@ -51,7 +51,6 @@
                                 ->count();
                         @endphp
                         <a href="{{ route('client.dashboard') }}" class="nav-link @yield('nav_dashboard')">Dashboard</a>
-                        <a href="{{ route('client.events.index') }}" class="nav-link @yield('nav_events')">Event Saya</a>
                         <a href="{{ route('client.messages.index') }}" class="nav-link @yield('nav_messages') relative inline-flex items-center gap-1.5">
                             Pesan
                             @if($unreadCount > 0)
@@ -66,7 +65,7 @@
                                 ->whereNull('read_at')
                                 ->count();
                         @endphp
-                        <a href="{{ route('eo.dashboard') }}" class="nav-link @yield('nav_dashboard')">Event</a>
+                        <a href="{{ route('eo.dashboard') }}" class="nav-link @yield('nav_dashboard')">Dashboard</a>
                         <a href="{{ route('eo.data-peserta') }}" class="nav-link @yield('nav_peserta')">Data Peserta</a>
                         <a href="{{ route('eo.messages.index') }}" class="nav-link @yield('nav_messages') relative inline-flex items-center gap-1.5">
                             Pesan

@@ -19,7 +19,7 @@ Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard'
 Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->group(function () {
     Route::get('/dashboard', [Client\DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/events', [Client\EventController::class, 'index'])->name('events.index');
+    Route::get('/events', fn (\Illuminate\Http\Request $request) => redirect()->route('client.dashboard', $request->query()))->name('events.index');
     Route::get('/events/create', [Client\EventController::class, 'create'])->name('events.create');
     Route::post('/events', [Client\EventController::class, 'store'])->name('events.store');
     Route::get('/events/{event}', [Client\EventController::class, 'show'])->name('events.show');

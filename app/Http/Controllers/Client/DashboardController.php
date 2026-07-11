@@ -10,8 +10,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        $user  = $request->user();
-        $events = $user->events()->latest()->take(5)->get();
+        $user = $request->user();
 
         $stats = [
             'total'       => $user->events()->count(),
@@ -19,6 +18,14 @@ class DashboardController extends Controller
             'in_progress' => $user->events()->where('status_event', 'In Progress')->count(),
             'done'        => $user->events()->where('status_event', 'Done')->count(),
         ];
+
+        $query = $user->events()->latest();
+
+        if ($request->filled('status')) {
+            $query->where('status_event', $request->status);
+        }
+
+        $events = $query->paginate(10)->withQueryString();
 
         return view('client.dashboard', compact('events', 'stats'));
     }

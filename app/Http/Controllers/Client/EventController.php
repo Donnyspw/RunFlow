@@ -14,17 +14,6 @@ use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
-    public function index(Request $request): View
-    {
-        $events = $request->user()
-            ->events()
-            ->withCount('peserta')
-            ->latest()
-            ->paginate(10);
-
-        return view('client.events.index', compact('events'));
-    }
-
     public function create(): View
     {
         $jenisEventOptions = config('runflow.jenis_event', []);
@@ -75,7 +64,7 @@ class EventController extends Controller
             ]);
         }
 
-        return redirect()->route('client.events.index')
+        return redirect()->route('client.dashboard')
             ->with('success', 'Event berhasil dibuat.');
     }
 
