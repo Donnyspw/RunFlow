@@ -112,45 +112,8 @@
                                     <span class="w-2.5 h-2.5 rounded-full bg-track-400/80"></span>
                                     <span class="ml-3 text-[10px] text-slate-400 font-medium">runflow.app/client/dashboard</span>
                                 </div>
-                                <div class="p-4 space-y-3 bg-gray-50">
-                                    {{-- Welcome banner --}}
-                                    <div class="rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 flex items-center justify-between">
-                                        <div>
-                                            <p class="text-white/70 text-[10px] font-medium">Selamat datang kembali</p>
-                                            <p class="text-white text-sm font-extrabold">PT BUMN Energi</p>
-                                        </div>
-                                        <span class="text-[10px] bg-white text-primary-700 font-bold px-2.5 py-1 rounded-lg">+ Event</span>
-                                    </div>
-                                    {{-- Stat row --}}
-                                    <div class="grid grid-cols-4 gap-2">
-                                        <div class="bg-white border border-slate-200 rounded-lg p-2.5 ring-2 ring-primary-200">
-                                            <p class="text-lg font-extrabold text-slate-900 leading-none">4</p>
-                                            <p class="text-[9px] text-slate-400 mt-0.5">Total</p>
-                                        </div>
-                                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
-                                            <p class="text-lg font-extrabold text-amber-500 leading-none">1</p>
-                                            <p class="text-[9px] text-slate-400 mt-0.5">Pending</p>
-                                        </div>
-                                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
-                                            <p class="text-lg font-extrabold text-primary-500 leading-none">2</p>
-                                            <p class="text-[9px] text-slate-400 mt-0.5">Berjalan</p>
-                                        </div>
-                                        <div class="bg-white border border-slate-200 rounded-lg p-2.5">
-                                            <p class="text-lg font-extrabold text-track-500 leading-none">1</p>
-                                            <p class="text-[9px] text-slate-400 mt-0.5">Selesai</p>
-                                        </div>
-                                    </div>
-                                    {{-- Event row --}}
-                                    <div class="bg-white border border-slate-200 rounded-lg p-3">
-                                        <div class="flex items-center justify-between mb-2">
-                                            <p class="text-xs font-bold text-slate-800">Jakarta Corporate Run 2026</p>
-                                            <span class="text-[9px] font-semibold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full">In Progress</span>
-                                        </div>
-                                        <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                            <div class="h-full w-3/5 bg-gradient-to-r from-primary-500 to-track-400 rounded-full"></div>
-                                        </div>
-                                        <p class="text-[9px] text-slate-400 mt-1.5">5 dari 8 tahapan selesai</p>
-                                    </div>
+                                <div class="p-3 sm:p-4">
+                                    <x-mockups.client-dashboard-preview compact :max-events="1" />
                                 </div>
                             </div>
                         </div>
@@ -249,40 +212,8 @@
                             </li>
                         </ul>
                     </div>
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-auth-lg p-4">
-                        <div class="rounded-xl bg-gradient-to-r from-primary-600 to-primary-700 px-4 py-3 mb-3">
-                            <p class="text-white/70 text-[10px]">Dashboard Client</p>
-                            <p class="text-white text-sm font-extrabold">Event Saya</p>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/50">
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-xs font-bold text-slate-800 truncate">Jakarta Corporate Run</p>
-                                    <div class="mt-1.5 h-1 bg-slate-200 rounded-full overflow-hidden">
-                                        <div class="h-full w-[62%] bg-primary-500 rounded-full"></div>
-                                    </div>
-                                </div>
-                                <span class="text-[9px] font-semibold text-primary-600 shrink-0">In Progress</span>
-                            </div>
-                            <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/50">
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-xs font-bold text-slate-800 truncate">Bandung Fun Run</p>
-                                    <div class="mt-1.5 h-1 bg-slate-200 rounded-full overflow-hidden">
-                                        <div class="h-full w-[10%] bg-amber-500 rounded-full"></div>
-                                    </div>
-                                </div>
-                                <span class="text-[9px] font-semibold text-amber-600 shrink-0">Pending</span>
-                            </div>
-                            <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/50">
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-xs font-bold text-slate-800 truncate">Surabaya Night Run</p>
-                                    <div class="mt-1.5 h-1 bg-slate-200 rounded-full overflow-hidden">
-                                        <div class="h-full w-full bg-track-500 rounded-full"></div>
-                                    </div>
-                                </div>
-                                <span class="text-[9px] font-semibold text-track-600 shrink-0">Done</span>
-                            </div>
-                        </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-auth-lg p-4 overflow-hidden">
+                        <x-mockups.client-dashboard-preview :max-events="3" />
                     </div>
                 </div>
             </div>
