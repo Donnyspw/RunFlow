@@ -34,73 +34,13 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
 
-{{-- Navbar --}}
-<nav class="bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16 items-center">
-            <div class="flex items-center gap-3">
-                <x-runflow-logo size="sm" :href="route('home')" />
-                <span class="hidden sm:inline text-xs bg-slate-100 text-slate-500 rounded-md px-2 py-0.5 font-medium">
-                    {{ auth()->user()->role }}
-                </span>
-            </div>
-
-            <div class="flex items-center gap-4">
-                {{-- Nav links --}}
-                <div class="hidden md:flex items-center gap-1">
-                    @if(auth()->user()->isClient())
-                        @php
-                            $unreadCount = \App\Models\Message::whereHas('event', fn($q) => $q->where('id_client', auth()->id()))
-                                ->where('id_pengirim', '!=', auth()->id())
-                                ->whereNull('read_at')
-                                ->count();
-                        @endphp
-                        <a href="{{ route('client.dashboard') }}" class="nav-link @yield('nav_dashboard')">Dashboard</a>
-                        <a href="{{ route('client.messages.index') }}" class="nav-link @yield('nav_messages') relative inline-flex items-center gap-1.5">
-                            Pesan
-                            @if($unreadCount > 0)
-                                <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full leading-none">
-                                    {{ $unreadCount > 99 ? '99+' : $unreadCount }}
-                                </span>
-                            @endif
-                        </a>
-                    @else
-                        @php
-                            $eoUnreadCount = \App\Models\Message::where('id_pengirim', '!=', auth()->id())
-                                ->whereNull('read_at')
-                                ->count();
-                        @endphp
-                        <a href="{{ route('eo.dashboard') }}" class="nav-link @yield('nav_dashboard')">Dashboard</a>
-                        <a href="{{ route('eo.data-peserta') }}" class="nav-link @yield('nav_peserta')">Data Peserta</a>
-                        <a href="{{ route('eo.messages.index') }}" class="nav-link @yield('nav_messages') relative inline-flex items-center gap-1.5">
-                            Pesan
-                            @if($eoUnreadCount > 0)
-                                <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full leading-none">
-                                    {{ $eoUnreadCount > 99 ? '99+' : $eoUnreadCount }}
-                                </span>
-                            @endif
-                        </a>
-                        <a href="{{ route('eo.users.index') }}" class="nav-link @yield('nav_users')">Pengguna</a>
-                    @endif
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <span class="text-sm text-slate-600 hidden sm:block">{{ auth()->user()->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="text-sm text-red-500 hover:text-red-700 font-medium px-3 py-1.5 rounded-lg hover:bg-red-50 transition">
-                            Keluar
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</nav>
+<x-app-navbar />
 
 <style>
-    .nav-link { @apply text-sm text-slate-600 hover:text-primary-600 px-3 py-1.5 rounded-xl hover:bg-primary-50 transition font-medium; }
-    .nav-link.active { @apply text-primary-700 bg-primary-50 font-semibold; }
+    .nav-link { @apply text-sm text-slate-600 hover:text-primary-600 px-3 py-2 rounded-xl hover:bg-primary-50 transition font-medium; }
+    .nav-link.active { @apply text-primary-700 bg-primary-50 font-semibold ring-1 ring-primary-100; }
+    .nav-link-mobile { @apply text-sm text-slate-700 font-medium px-3 py-2.5 rounded-xl hover:bg-slate-50 transition; }
+    .nav-link-mobile.active { @apply text-primary-700 bg-primary-50 font-semibold ring-1 ring-primary-100; }
     .badge-pending { @apply bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
     .badge-progress { @apply bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
     .badge-done { @apply bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
@@ -160,5 +100,6 @@
 </main>
 
 @stack('scripts')
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 </body>
 </html>

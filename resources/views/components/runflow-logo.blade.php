@@ -3,6 +3,7 @@
     'variant' => 'default',
     'showText' => true,
     'subtitle' => null,
+    'hideSubtitleOnMobile' => false,
     'href' => null,
 ])
 
@@ -60,7 +61,7 @@
         <div>
             <span class="font-extrabold {{ $s['name'] }} {{ $textClass }} tracking-tight block leading-none">RunFlow</span>
             @if($subtitle)
-                <span class="{{ $s['sub'] }} {{ $subClass }} font-medium tracking-wide uppercase mt-0.5 block">{{ $subtitle }}</span>
+                <span class="{{ $s['sub'] }} {{ $subClass }} font-medium tracking-wide uppercase mt-0.5 block {{ $hideSubtitleOnMobile ? 'hidden sm:block' : '' }}">{{ $subtitle }}</span>
             @endif
         </div>
     @endif
