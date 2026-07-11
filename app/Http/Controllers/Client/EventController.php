@@ -138,6 +138,15 @@ class EventController extends Controller
             'jawaban'    => $jawaban,
         ]);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'pertanyaan'  => $request->pertanyaan,
+                'jawaban'     => $jawaban,
+                'time'        => now()->format('H:i'),
+                'user_initial'=> strtoupper(substr($request->user()->name, 0, 1)),
+            ]);
+        }
+
         return back()->with('success', 'Jawaban AI berhasil disimpan.');
     }
 

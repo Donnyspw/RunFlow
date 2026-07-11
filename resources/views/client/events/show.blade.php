@@ -301,25 +301,29 @@
 @push('head')
 <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
 <style>
+    .ai-markdown              { overflow-wrap: break-word; }
     .ai-markdown p            { margin-bottom: 0.6rem; line-height: 1.75; }
     .ai-markdown p:last-child { margin-bottom: 0; }
     .ai-markdown strong       { font-weight: 700; color: #581c87; }
     .ai-markdown em           { font-style: italic; color: #6b21a8; }
     .ai-markdown ul           { list-style: none; margin: 0.5rem 0 0.75rem; padding: 0; }
-    .ai-markdown ul li        { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.4rem; }
+    .ai-markdown ul li        { position: relative; padding-left: 1rem; margin-bottom: 0.4rem; }
     .ai-markdown ul li::before {
         content: '';
-        display: inline-block;
+        position: absolute;
+        left: 0;
+        top: 0.45rem;
         width: 6px; height: 6px;
         background: #c084fc; border-radius: 50%;
-        flex-shrink: 0; margin-top: 0.45rem;
     }
     .ai-markdown ol           { list-style: none; margin: 0.5rem 0 0.75rem; padding: 0; counter-reset: ai-list; }
-    .ai-markdown ol li        { display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.4rem; counter-increment: ai-list; }
+    .ai-markdown ol li        { position: relative; padding-left: 1.4rem; margin-bottom: 0.4rem; counter-increment: ai-list; }
     .ai-markdown ol li::before {
         content: counter(ai-list) '.';
+        position: absolute;
+        left: 0;
+        top: 0.05rem;
         font-weight: 700; color: #9333ea; font-size: 0.75rem;
-        flex-shrink: 0; min-width: 1.1rem; margin-top: 0.05rem;
     }
     .ai-markdown h1, .ai-markdown h2, .ai-markdown h3 {
         font-weight: 700; color: #581c87; margin: 0.8rem 0 0.4rem;
@@ -332,8 +336,9 @@
         background: #f3e8ff; color: #7e22ce;
         padding: 0.1rem 0.35rem; border-radius: 4px;
         font-size: 0.8rem; font-family: monospace;
+        overflow-wrap: break-word;
     }
-    .ai-markdown a { color: #9333ea; text-decoration: underline; }
+    .ai-markdown a { color: #9333ea; text-decoration: underline; overflow-wrap: break-word; }
 </style>
 @endpush
 
@@ -401,30 +406,142 @@
     @endif
 })();
 
-// ── Render markdown AI ──────────────────────────────────────────────────
+// ── Render markdown AI + AJAX submit ────────────────────────────────────
 (function () {
+    function renderMarkdown(el) {
+        if (typeof marked !== 'undefined') {
+            el.innerHTML = marked.parse(el.getAttribute('data-raw') || '');
+        }
+    }
+
+    // Render semua bubble AI yang sudah ada saat load
     if (typeof marked !== 'undefined') {
         marked.setOptions({ breaks: true, gfm: true });
-        document.querySelectorAll('.ai-response-content').forEach(function (el) {
-            el.innerHTML = marked.parse(el.getAttribute('data-raw') || '');
-        });
+        document.querySelectorAll('.ai-response-content').forEach(renderMarkdown);
     }
-    const aiBody = document.getElementById('ai-chat-body');
-    if (aiBody) aiBody.scrollTop = aiBody.scrollHeight;
-})();
 
-// Submit AI form dengan Enter (Shift+Enter = newline)
-document.addEventListener('DOMContentLoaded', function () {
-    const ta = document.getElementById('ai-textarea');
-    if (ta) {
-        ta.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                this.closest('form').submit();
-            }
-        });
+    const aiBody   = document.getElementById('ai-chat-body');
+    if (aiBody) aiBody.scrollTop = aiBody.scrollHeight;
+
+    // ── AJAX submit ───────────────────────────────────────────────────────
+    const form      = document.getElementById('ai-chat-form');
+    const ta        = document.getElementById('ai-textarea');
+    const submitBtn = document.getElementById('ai-submit-btn');
+    const sendIcon  = document.getElementById('ai-send-icon');
+    const loadIcon  = document.getElementById('ai-loading-icon');
+
+    if (!form || !ta) return;
+
+    function setLoading(on) {
+        ta.disabled         = on;
+        submitBtn.disabled  = on;
+        sendIcon.classList.toggle('hidden', on);
+        loadIcon.classList.toggle('hidden', !on);
     }
-});
+
+    function buildUserBubble(text, initial, time) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-end gap-2 flex-row-reverse';
+        wrap.innerHTML = `
+            <div class="w-8 h-8 bg-primary-600 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                ${initial}
+            </div>
+            <div class="max-w-[72%] space-y-1">
+                <p class="text-xs text-gray-400 text-right px-1">Saya · ${time}</p>
+                <div class="bg-primary-600 text-white px-4 py-3 rounded-2xl rounded-br-sm text-sm leading-relaxed shadow-sm break-words">
+                    ${text.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+                </div>
+            </div>`;
+        return wrap;
+    }
+
+    function buildAIBubble(rawJawaban, time) {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-end gap-2';
+        wrap.innerHTML = `
+            <div class="w-8 h-8 bg-white border border-purple-200 rounded-full flex-shrink-0 flex items-center justify-center shadow-sm">
+                <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+                <p class="text-xs text-gray-400 px-1">Gemini AI · ${time}</p>
+                <div class="bg-white border border-gray-200 px-5 py-4 rounded-2xl rounded-bl-sm shadow-sm min-w-0">
+                    <div class="ai-response-content ai-markdown text-sm text-gray-700 leading-relaxed"
+                         data-raw=""></div>
+                </div>
+            </div>`;
+        const responseEl = wrap.querySelector('.ai-response-content');
+        responseEl.setAttribute('data-raw', rawJawaban);
+        renderMarkdown(responseEl);
+        return wrap;
+    }
+
+    function removeEmptyState() {
+        const empty = aiBody?.querySelector('.flex.flex-col.h-full');
+        if (empty) empty.remove();
+    }
+
+    async function submitAI(e) {
+        e.preventDefault();
+        const text = ta.value.trim();
+        if (!text) return;
+
+        setLoading(true);
+        removeEmptyState();
+
+        // Tambahkan bubble user segera
+        if (aiBody) {
+            const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            aiBody.appendChild(buildUserBubble(text, form.dataset.initial || '?', now));
+            aiBody.scrollTop = aiBody.scrollHeight;
+        }
+
+        try {
+            const res = await fetch(form.dataset.url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': form.dataset.csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ pertanyaan: text }),
+            });
+
+            if (!res.ok) throw new Error('Server error ' + res.status);
+            const data = await res.json();
+
+            if (aiBody) {
+                aiBody.appendChild(buildAIBubble(data.jawaban, data.time));
+                aiBody.scrollTop = aiBody.scrollHeight;
+            }
+
+            // Reset textarea
+            ta.value = '';
+            ta.style.height = 'auto';
+            document.getElementById('char-count').textContent = '0';
+        } catch (err) {
+            alert('Gagal menghubungi AI. Coba lagi.');
+        } finally {
+            setLoading(false);
+            ta.focus();
+        }
+    }
+
+    form.addEventListener('submit', submitAI);
+
+    // Enter = kirim, Shift+Enter = newline
+    ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+        }
+    });
+
+    // Simpan initial user dari server ke form dataset
+    form.dataset.initial = '{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}';
+})();
 
 function fillPrompt(text) {
     const ta = document.getElementById('ai-textarea');

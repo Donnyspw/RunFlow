@@ -31,7 +31,7 @@
     <div class="drawer-overlay absolute inset-0 bg-gray-900/40 backdrop-blur-[1px] transition-opacity"
          data-drawer-close="{{ $id }}"></div>
 
-    <div class="drawer-panel absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col transform transition-transform duration-200 ease-out translate-x-full">
+    <div class="drawer-panel absolute right-0 top-0 h-full w-full max-w-lg bg-white shadow-2xl flex flex-col transform transition-transform duration-200 ease-out translate-x-full overflow-hidden">
         <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0 bg-white">
             <div class="flex items-center gap-3 min-w-0">
                 @if(isset($icon))
