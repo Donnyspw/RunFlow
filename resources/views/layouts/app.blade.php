@@ -4,33 +4,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'RunFlow') — RunFlow</title>
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui'] },
                     colors: {
-                        primary: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 900: '#1e3a8a' },
-                        accent: { 500: '#f97316', 600: '#ea580c' }
+                        primary: { 50:'#eef4ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',900:'#1e3a8a' },
+                        accent: { 50:'#fff7ed',100:'#ffedd5',400:'#fb923c',500:'#f97316',600:'#ea580c' },
+                        track: { 400:'#34d399',500:'#10b981',600:'#059669' }
+                    },
+                    boxShadow: {
+                        'auth-lg': '0 0 0 1px rgba(15,23,42,.05), 0 4px 8px rgba(15,23,42,.04), 0 24px 64px rgba(15,23,42,.10)',
                     }
                 }
             }
         }
     </script>
     <style>
+        body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
         [x-cloak] { display: none !important; }
     </style>
     @stack('head')
 </head>
-<body class="bg-gray-50 text-gray-800 min-h-screen">
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
 
 {{-- Navbar --}}
-<nav class="bg-white border-b border-gray-200 shadow-sm">
+<nav class="bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16 items-center">
             <div class="flex items-center gap-3">
                 <x-runflow-logo size="sm" :href="route('home')" />
-                <span class="hidden sm:inline text-xs bg-gray-100 text-gray-500 rounded px-2 py-0.5">
+                <span class="hidden sm:inline text-xs bg-slate-100 text-slate-500 rounded-md px-2 py-0.5 font-medium">
                     {{ auth()->user()->role }}
                 </span>
             </div>
@@ -75,7 +85,7 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-600 hidden sm:block">{{ auth()->user()->name }}</span>
+                    <span class="text-sm text-slate-600 hidden sm:block">{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="text-sm text-red-500 hover:text-red-700 font-medium px-3 py-1.5 rounded-lg hover:bg-red-50 transition">
@@ -89,18 +99,18 @@
 </nav>
 
 <style>
-    .nav-link { @apply text-sm text-gray-600 hover:text-primary-600 px-3 py-1.5 rounded-lg hover:bg-primary-50 transition font-medium; }
-    .nav-link.active { @apply text-primary-700 bg-primary-50; }
+    .nav-link { @apply text-sm text-slate-600 hover:text-primary-600 px-3 py-1.5 rounded-xl hover:bg-primary-50 transition font-medium; }
+    .nav-link.active { @apply text-primary-700 bg-primary-50 font-semibold; }
     .badge-pending { @apply bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
     .badge-progress { @apply bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
     .badge-done { @apply bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
     .badge-cancelled { @apply bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded-full; }
-    .btn-primary { @apply bg-primary-600 hover:bg-primary-700 text-white font-medium px-4 py-2 rounded-lg transition text-sm; }
-    .btn-secondary { @apply bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-4 py-2 rounded-lg transition text-sm; }
-    .btn-danger { @apply bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-lg transition text-sm; }
-    .card { @apply bg-white rounded-xl shadow-sm border border-gray-100 p-6; }
-    .form-input { @apply w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500; }
-    .form-label { @apply block text-sm font-medium text-gray-700 mb-1; }
+    .btn-primary { @apply bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2 rounded-xl transition text-sm shadow-sm shadow-primary-600/20; }
+    .btn-secondary { @apply bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold px-4 py-2 rounded-xl transition text-sm; }
+    .btn-danger { @apply bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-xl transition text-sm; }
+    .card { @apply bg-white rounded-2xl shadow-sm border border-slate-200 p-6; }
+    .form-input { @apply w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500; }
+    .form-label { @apply block text-sm font-semibold text-slate-700 mb-1; }
 </style>
 
 {{-- Main content --}}

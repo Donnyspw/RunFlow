@@ -46,7 +46,7 @@
                         <option value="{{ $s }}" @selected($event->status_event === $s)>{{ $s }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan</button>
+                <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
             </form>
         </div>
     </div>
@@ -111,9 +111,9 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <input type="text" name="nama_tahapan" class="form-input" placeholder="Nama tahapan" required>
                         <select name="status_tahapan" class="form-input">
-                            <option value="Pending">Pending</option>
-                            <option value="On Progress">On Progress</option>
-                            <option value="Done">Done</option>
+                            <option value="Pending" @selected(old('status_tahapan', 'Pending') === 'Pending')>Pending</option>
+                            <option value="In Progress" @selected(old('status_tahapan') === 'In Progress')>In Progress</option>
+                            <option value="Done" @selected(old('status_tahapan') === 'Done')>Done</option>
                         </select>
                         <input type="text" name="catatan" class="form-input" placeholder="Catatan (opsional)">
                     </div>
@@ -129,8 +129,18 @@
                         <p class="text-sm">Belum ada tahapan. Gunakan template atau tambah manual.</p>
                     </div>
                 @else
+                    @if($errors->has('nama_tahapan') || $errors->has('status_tahapan'))
+                    <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
+                        @foreach($errors->get('nama_tahapan') as $error)<p>{{ $error }}</p>@endforeach
+                        @foreach($errors->get('status_tahapan') as $error)<p>{{ $error }}</p>@endforeach
+                    </div>
+                    @endif
                     <div class="space-y-2" id="progress-sortable">
                         @foreach($event->progress as $prog)
+                        @php
+                            $tahapanStatus = $prog->status_tahapan === 'On Progress' ? 'In Progress' : $prog->status_tahapan;
+                            $isEditing = (string) old('progress_id') === (string) $prog->id;
+                        @endphp
                         <div class="progress-item bg-white border border-gray-200 rounded-xl p-3 hover:border-gray-300 transition-colors" data-id="{{ $prog->id }}">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" class="drag-handle cursor-grab active:cursor-grabbing text-gray-300 hover:text-gray-500 transition-colors px-1" title="Seret untuk ubah urutan">
@@ -145,14 +155,15 @@
 
                                 <form method="POST" action="{{ route('eo.progress.update', $prog) }}" class="flex-1 flex items-center gap-2 flex-wrap">
                                     @csrf @method('PATCH')
-                                    <input type="text" name="nama_tahapan" value="{{ $prog->nama_tahapan }}" class="form-input flex-1 min-w-36 py-1.5 text-sm">
+                                    <input type="hidden" name="progress_id" value="{{ $prog->id }}">
+                                    <input type="text" name="nama_tahapan" value="{{ $isEditing ? old('nama_tahapan') : $prog->nama_tahapan }}" class="form-input flex-1 min-w-36 py-1.5 text-sm" required>
                                     <select name="status_tahapan" class="form-input py-1.5 text-sm w-36">
-                                        @foreach(['Pending', 'On Progress', 'Done'] as $s)
-                                            <option value="{{ $s }}" @selected($prog->status_tahapan === $s)>{{ $s }}</option>
+                                        @foreach(['Pending', 'In Progress', 'Done'] as $s)
+                                            <option value="{{ $s }}" @selected(($isEditing ? old('status_tahapan', $tahapanStatus) : $tahapanStatus) === $s)>{{ $s }}</option>
                                         @endforeach
                                     </select>
-                                    <input type="text" name="catatan" value="{{ $prog->catatan }}" class="form-input flex-1 min-w-36 py-1.5 text-sm" placeholder="Catatan">
-                                    <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Simpan</button>
+                                    <input type="text" name="catatan" value="{{ $isEditing ? old('catatan', $prog->catatan) : $prog->catatan }}" class="form-input flex-1 min-w-36 py-1.5 text-sm" placeholder="Catatan">
+                                    <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Simpan Tahapan</button>
                                 </form>
 
                                 <form method="POST" action="{{ route('eo.progress.destroy', $prog) }}" onsubmit="return confirm('Hapus tahapan ini?')">

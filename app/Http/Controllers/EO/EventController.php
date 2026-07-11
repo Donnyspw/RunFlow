@@ -7,10 +7,18 @@ use App\Models\Event;
 use App\Models\EventProgress;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class EventController extends Controller
 {
+    private const TAHAPAN_STATUSES = ['Pending', 'In Progress', 'Done'];
+
+    /** Map UI value to DB enum (legacy column uses "On Progress"). */
+    private function normalizeTahapanStatus(string $status): string
+    {
+        return in_array($status, ['In Progress', 'On Progress'], true) ? 'On Progress' : $status;
+    }
     public function show(Event $event): View
     {
         $event->load(['client', 'progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);
@@ -65,14 +73,14 @@ class EventController extends Controller
     {
         $request->validate([
             'nama_tahapan'   => ['required', 'string', 'max:255'],
-            'status_tahapan' => ['required', 'in:Pending,On Progress,Done'],
+            'status_tahapan' => ['required', Rule::in([...self::TAHAPAN_STATUSES, 'On Progress'])],
             'catatan'        => ['nullable', 'string', 'max:1000'],
         ]);
 
         EventProgress::create([
             'id_event'       => $event->id,
             'nama_tahapan'   => $request->nama_tahapan,
-            'status_tahapan' => $request->status_tahapan,
+            'status_tahapan' => $this->normalizeTahapanStatus($request->status_tahapan),
             'catatan'        => $request->catatan,
             'urutan'         => $event->progress()->max('urutan') + 1,
         ]);
@@ -114,13 +122,13 @@ class EventController extends Controller
     {
         $request->validate([
             'nama_tahapan'   => ['required', 'string', 'max:255'],
-            'status_tahapan' => ['required', 'in:Pending,On Progress,Done'],
+            'status_tahapan' => ['required', Rule::in([...self::TAHAPAN_STATUSES, 'On Progress'])],
             'catatan'        => ['nullable', 'string', 'max:1000'],
         ]);
 
         $progress->update([
             'nama_tahapan'   => $request->nama_tahapan,
-            'status_tahapan' => $request->status_tahapan,
+            'status_tahapan' => $this->normalizeTahapanStatus($request->status_tahapan),
             'catatan'        => $request->catatan,
         ]);
 

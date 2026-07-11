@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,14 +20,30 @@ class DashboardController extends Controller
             'done'        => $user->events()->where('status_event', 'Done')->count(),
         ];
 
-        $query = $user->events()->latest();
+        $query = $user->events()->with('progress')->withCount('peserta')->latest();
 
         if ($request->filled('status')) {
             $query->where('status_event', $request->status);
         }
 
+        if ($request->filled('q')) {
+            $query->where('nama_event', 'like', '%' . $request->q . '%');
+        }
+
         $events = $query->paginate(10)->withQueryString();
 
-        return view('client.dashboard', compact('events', 'stats'));
+        $upcomingEvent = $user->events()
+            ->with('progress')
+            ->where('tanggal_event', '>=', now()->toDateString())
+            ->whereIn('status_event', ['Pending', 'In Progress'])
+            ->orderBy('tanggal_event')
+            ->first();
+
+        $unreadCount = Message::whereHas('event', fn ($q) => $q->where('id_client', $user->id))
+            ->where('id_pengirim', '!=', $user->id)
+            ->whereNull('read_at')
+            ->count();
+
+        return view('client.dashboard', compact('events', 'stats', 'upcomingEvent', 'unreadCount'));
     }
 }

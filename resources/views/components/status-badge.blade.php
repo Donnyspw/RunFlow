@@ -1,4 +1,5 @@
 @php
+    $display = $status === 'On Progress' ? 'In Progress' : $status;
     $classes = match($status) {
         'Pending'     => 'bg-yellow-100 text-yellow-800',
         'In Progress' => 'bg-blue-100 text-blue-800',
@@ -9,5 +10,5 @@
     };
 @endphp
 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $classes }}">
-    {{ $status }}
+    {{ $display }}
 </span>

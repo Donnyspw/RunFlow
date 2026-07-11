@@ -211,7 +211,7 @@
                             @php
                                 $dotColor = match($prog->status_tahapan) {
                                     'Done' => 'bg-green-500',
-                                    'On Progress' => 'bg-blue-500',
+                                    'In Progress', 'On Progress' => 'bg-blue-500',
                                     default => 'bg-gray-300'
                                 };
                             @endphp
