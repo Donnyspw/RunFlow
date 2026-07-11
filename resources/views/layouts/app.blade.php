@@ -29,12 +29,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16 items-center">
             <div class="flex items-center gap-3">
-                <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                </div>
-                <span class="text-xl font-bold text-primary-700">RunFlow</span>
+                <x-runflow-logo size="sm" :href="route('home')" />
                 <span class="hidden sm:inline text-xs bg-gray-100 text-gray-500 rounded px-2 py-0.5">
                     {{ auth()->user()->role }}
                 </span>

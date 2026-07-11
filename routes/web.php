@@ -5,7 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\EO;
 
-Route::get('/', fn() => redirect('/login'));
+Route::get('/', fn () => view('welcome'))->name('home');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middleware('guest');
 Route::post('/login', [AuthController::class, 'login']);

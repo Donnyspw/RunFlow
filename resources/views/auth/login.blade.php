@@ -13,11 +13,6 @@ Pantau progress, kelola peserta, dan komunikasi dengan EO — semua terintegrasi
 @section('content')
 <div>
     <div class="mb-7">
-        <div class="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-600/25 mb-5 lg:hidden">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-        </div>
         <h2 class="text-[1.65rem] font-extrabold text-slate-900 tracking-tight leading-tight">Masuk ke akun Anda</h2>
         <p class="text-slate-500 text-sm mt-1.5">Selamat datang kembali. Lanjutkan kelola event Anda.</p>
     </div>
