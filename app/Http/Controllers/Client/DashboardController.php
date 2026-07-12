@@ -17,7 +17,7 @@ class DashboardController extends Controller
             'total'       => $user->events()->count(),
             'pending'     => $user->events()->where('status_event', 'Pending')->count(),
             'in_progress' => $user->events()->where('status_event', 'In Progress')->count(),
-            'done'        => $user->events()->where('status_event', 'Done')->count(),
+            'done'        => $user->events()->where('status_event', 'Completed')->count(),
         ];
 
         $query = $user->events()->with('progress')->withCount('peserta')->latest();

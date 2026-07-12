@@ -28,7 +28,8 @@ Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->g
     Route::get('/events/create', [Client\EventController::class, 'create'])->name('events.create');
     Route::post('/events', [Client\EventController::class, 'store'])->name('events.store');
     Route::get('/events/{event}', [Client\EventController::class, 'show'])->name('events.show');
-    Route::post('/events/{event}/chat', [Client\EventController::class, 'chat'])->name('events.chat');
+    Route::post('/events/{event}/chat', [Client\EventController::class, 'chat'])->name('events.chat')->middleware('throttle:10,1');
+    Route::post('/events/{event}/review', [Client\ReviewController::class, 'store'])->name('events.review.store');
 
     Route::get('/messages', [Client\MessageController::class, 'index'])->name('messages.index');
     Route::get('/events/{event}/messages', [Client\MessageController::class, 'fetch'])->name('messages.fetch');
@@ -40,6 +41,8 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
 
     Route::get('/manage-events', fn (\Illuminate\Http\Request $request) => redirect()->route('eo.dashboard', $request->query()))->name('manage-events');
     Route::get('/events/{event}', [EO\EventController::class, 'show'])->name('events.show');
+    Route::post('/events/{event}/approve', [EO\EventController::class, 'approve'])->name('events.approve');
+    Route::post('/events/{event}/reject', [EO\EventController::class, 'reject'])->name('events.reject');
     Route::patch('/events/{event}/status', [EO\EventController::class, 'updateStatus'])->name('events.update-status');
     Route::post('/events/{event}/progress', [EO\EventController::class, 'storeProgress'])->name('events.progress.store');
     Route::post('/events/{event}/progress-template', [EO\EventController::class, 'applyProgressTemplate'])->name('events.progress.template');
@@ -50,11 +53,16 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
     Route::get('/data-peserta', [EO\PesertaController::class, 'index'])->name('data-peserta');
     Route::get('/events/{event}/upload-csv', [EO\PesertaController::class, 'showUpload'])->name('events.upload-csv');
     Route::post('/events/{event}/upload-csv', [EO\PesertaController::class, 'uploadCsv'])->name('events.upload-csv.store');
+    Route::get('/events/{event}/peserta-template', [EO\PesertaController::class, 'downloadTemplate'])->name('events.peserta-template');
     Route::get('/events/{event}/peserta', [EO\PesertaController::class, 'showPeserta'])->name('events.peserta');
 
     Route::get('/messages', [EO\MessageController::class, 'index'])->name('messages.index');
     Route::get('/events/{event}/messages', [EO\MessageController::class, 'fetch'])->name('messages.fetch');
     Route::post('/events/{event}/messages', [EO\MessageController::class, 'store'])->name('messages.store');
+
+    Route::get('/notifications', [EO\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{notification}/read', [EO\NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [EO\NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
     Route::get('/users', [EO\UserController::class, 'index'])->name('users.index');
     Route::patch('/users/{user}/toggle-status', [EO\UserController::class, 'toggleStatus'])->name('users.toggle-status');

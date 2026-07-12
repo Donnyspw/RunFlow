@@ -44,8 +44,8 @@
                 ['label' => 'Berjalan', 'key' => 'In Progress', 'value' => $stats['in_progress'],
                  'active' => request('status') === 'In Progress', 'numColor' => 'text-primary-600',
                  'dotColor' => '#3b82f6', 'activeRing' => 'ring-2 ring-primary-100 border-primary-300'],
-                ['label' => 'Selesai', 'key' => 'Done', 'value' => $stats['done'],
-                 'active' => request('status') === 'Done', 'numColor' => 'text-track-500',
+                ['label' => 'Selesai', 'key' => 'Completed', 'value' => $stats['done'],
+                 'active' => request('status') === 'Completed', 'numColor' => 'text-track-500',
                  'dotColor' => '#10b981', 'activeRing' => 'ring-2 ring-track-400/20 border-track-400'],
             ];
         @endphp
@@ -137,8 +137,8 @@
                         $accentColor = match($event->status_event) {
                             'Pending'     => '#f59e0b',
                             'In Progress' => '#3b82f6',
-                            'Done'        => '#10b981',
-                            'Cancelled'   => '#f87171',
+                            'Completed'   => '#10b981',
+                            'Rejected'    => '#f87171',
                             default       => '#94a3b8',
                         };
                     @endphp
@@ -174,9 +174,9 @@
                                             </svg>
                                             {{ $event->tanggal_event->format('d M Y') }}
                                         </span>
-                                        @if($daysUntil > 0 && !in_array($event->status_event, ['Done', 'Cancelled']))
+                                        @if($daysUntil > 0 && !in_array($event->status_event, ['Completed', 'Rejected']))
                                             <span class="font-bold text-accent-500">D-{{ $daysUntil }}</span>
-                                        @elseif($daysUntil === 0 && !in_array($event->status_event, ['Done', 'Cancelled']))
+                                        @elseif($daysUntil === 0 && !in_array($event->status_event, ['Completed', 'Rejected']))
                                             <span class="font-bold text-track-500">Hari ini!</span>
                                         @endif
                                     </div>

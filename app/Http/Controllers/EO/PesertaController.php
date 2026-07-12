@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\PesertaEvent;
 use App\Services\KategoriLombaNormalizer;
-use Illuminate\Http\Request;
+use App\Services\PesertaFileReader;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PesertaController extends Controller
 {
@@ -28,10 +31,46 @@ class PesertaController extends Controller
         return view('eo.peserta.upload', compact('event'));
     }
 
+    public function downloadTemplate(Event $event): StreamedResponse
+    {
+        $event->load('kategoriLomba');
+        $sampleKategori = $event->kategoriLomba->first()?->nama_kategori ?? '5K';
+        $filename = 'template-peserta-' . str($event->nama_event)->slug() . '.csv';
+
+        return response()->streamDownload(function () use ($sampleKategori) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'id_pendaftaran',
+                'nama_peserta',
+                'gender',
+                'usia',
+                'kategori',
+                'ukuran_jersey',
+                'waktu_daftar',
+                'nominal_pembayaran',
+            ]);
+            fputcsv($out, [
+                'REG-001',
+                'Contoh Nama',
+                'L',
+                '25',
+                $sampleKategori,
+                'M',
+                now()->format('Y-m-d H:i:s'),
+                '150000',
+            ]);
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function uploadCsv(Request $request, Event $event): RedirectResponse
     {
         $request->validate([
-            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'csv_file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:5120'],
+        ], [
+            'csv_file.mimes' => 'Format file harus CSV atau Excel (.xlsx).',
         ]);
 
         $event->load('kategoriLomba');
@@ -40,21 +79,35 @@ class PesertaController extends Controller
             return back()->with('error', 'Event ini belum memiliki kategori lomba. Client harus mendefinisikan kategori lomba terlebih dahulu.');
         }
 
-        $file   = $request->file('csv_file');
-        $handle = fopen($file->getRealPath(), 'r');
+        $file = $request->file('csv_file');
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension());
 
-        $header     = null;
-        $rowNumber  = 1;
-        $imported   = 0;
-        $errors     = [];
-        $preview    = [];
+        try {
+            [$header, $rows] = PesertaFileReader::read($file->getRealPath(), $extension);
+        } catch (RuntimeException $e) {
+            return back()
+                ->with('error', $e->getMessage())
+                ->with('import_errors', [$e->getMessage()]);
+        }
 
-        while (($row = fgetcsv($handle, 1000, ',')) !== false) {
+        $requiredHeaders = ['nama_peserta', 'kategori'];
+        $missing = array_diff($requiredHeaders, $header);
+        if ($missing !== []) {
+            return back()
+                ->with('error', 'Header file tidak sesuai. Unduh template standar lalu isi ulang.')
+                ->with('import_errors', ['Kolom wajib hilang: ' . implode(', ', $missing)]);
+        }
+
+        $imported = 0;
+        $errors = [];
+        $preview = [];
+        $rowNumber = 1;
+
+        foreach ($rows as $row) {
             $rowNumber++;
 
-            if ($header === null) {
-                $header = array_map('trim', $row);
-                continue;
+            if (count($row) < count($header)) {
+                $row = array_pad($row, count($header), '');
             }
 
             if (count($row) !== count($header)) {
@@ -64,7 +117,7 @@ class PesertaController extends Controller
 
             $data = array_combine($header, $row);
 
-            if (! isset($data['nama_peserta']) || empty(trim($data['nama_peserta']))) {
+            if (! isset($data['nama_peserta']) || trim($data['nama_peserta']) === '') {
                 $errors[] = "Baris {$rowNumber}: nama_peserta kosong, dilewati.";
                 continue;
             }
@@ -77,7 +130,6 @@ class PesertaController extends Controller
 
             $resolved = KategoriLombaNormalizer::resolve($rawKategori, $event->kategoriLomba);
             if ($resolved === null) {
-                $normalized = KategoriLombaNormalizer::normalize($rawKategori);
                 $allowed = $event->kategoriLomba->pluck('nama_kategori')->join(', ');
                 $errors[] = "Baris {$rowNumber}: kategori \"{$rawKategori}\" tidak valid. Gunakan: {$allowed}.";
                 continue;
@@ -90,8 +142,15 @@ class PesertaController extends Controller
             }
 
             $gender = strtoupper(trim($data['gender'] ?? ''));
-            if (! in_array($gender, ['L', 'P'])) {
-                $gender = 'L';
+            if (! in_array($gender, ['L', 'P'], true)) {
+                $errors[] = "Baris {$rowNumber}: gender harus L atau P.";
+                continue;
+            }
+
+            $usiaRaw = trim($data['usia'] ?? '');
+            if ($usiaRaw === '' || ! is_numeric($usiaRaw)) {
+                $errors[] = "Baris {$rowNumber}: usia wajib berupa angka.";
+                continue;
             }
 
             $nominalRaw = trim($data['nominal_pembayaran'] ?? '');
@@ -112,7 +171,7 @@ class PesertaController extends Controller
                 'id_pendaftaran'     => trim($data['id_pendaftaran'] ?? ''),
                 'nama_peserta'       => trim($data['nama_peserta']),
                 'gender'             => $gender,
-                'usia'               => is_numeric($data['usia'] ?? '') ? (int) $data['usia'] : null,
+                'usia'               => (int) $usiaRaw,
                 'kategori'           => $resolved->nama_kategori,
                 'ukuran_jersey'      => trim($data['ukuran_jersey'] ?? ''),
                 'waktu_daftar'       => ! empty($data['waktu_daftar']) ? $data['waktu_daftar'] : now(),
@@ -123,12 +182,15 @@ class PesertaController extends Controller
             $imported++;
         }
 
-        fclose($handle);
-
         if ($imported === 0 && ! empty($errors)) {
+            $shown = array_slice($errors, 0, 10);
+            if (count($errors) > 10) {
+                $shown[] = '...dan ' . (count($errors) - 10) . ' error lainnya.';
+            }
+
             return back()
-                ->with('error', 'Import gagal. Tidak ada data yang diimpor.')
-                ->with('import_errors', $errors);
+                ->with('error', 'Import gagal. Tidak ada data yang diimpor. Unduh template standar lalu coba lagi.')
+                ->with('import_errors', $shown);
         }
 
         $message = "{$imported} data peserta berhasil diimpor.";
@@ -140,9 +202,14 @@ class PesertaController extends Controller
             $message .= ' ' . count($errors) . ' baris dilewati.';
         }
 
+        $shown = array_slice($errors, 0, 10);
+        if (count($errors) > 10) {
+            $shown[] = '...dan ' . (count($errors) - 10) . ' error lainnya.';
+        }
+
         return redirect()->route('eo.events.show', $event)
             ->with('success', $message)
-            ->with('import_errors', $errors);
+            ->with('import_errors', $shown);
     }
 
     public function showPeserta(Event $event, Request $request): View

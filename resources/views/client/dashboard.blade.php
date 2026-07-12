@@ -43,7 +43,7 @@
                 ['label' => 'Semua',    'key' => null,         'count' => $stats['total'],       'active' => !request('status')],
                 ['label' => 'Pending',  'key' => 'Pending',    'count' => $stats['pending'],     'active' => request('status') === 'Pending'],
                 ['label' => 'Berjalan', 'key' => 'In Progress','count' => $stats['in_progress'], 'active' => request('status') === 'In Progress'],
-                ['label' => 'Selesai',  'key' => 'Done',       'count' => $stats['done'],        'active' => request('status') === 'Done'],
+                ['label' => 'Selesai',  'key' => 'Completed',  'count' => $stats['done'],        'active' => request('status') === 'Completed'],
             ];
         @endphp
         @foreach($tabs as $tab)
@@ -132,8 +132,8 @@
                     $accentColor = match($event->status_event) {
                         'Pending'     => '#f59e0b',
                         'In Progress' => '#3b82f6',
-                        'Done'        => '#10b981',
-                        'Cancelled'   => '#f87171',
+                        'Completed'   => '#10b981',
+                        'Rejected'    => '#f87171',
                         default       => '#94a3b8',
                     };
                 @endphp
@@ -160,10 +160,13 @@
                                         </svg>
                                         {{ $event->tanggal_event->format('d M Y') }}
                                     </span>
-                                    @if($daysUntil >= 0 && !in_array($event->status_event, ['Done', 'Cancelled']))
+                                    @if($daysUntil >= 0 && !in_array($event->status_event, ['Completed', 'Rejected']))
                                         <span class="text-[11px] font-bold text-accent-500 bg-accent-50 px-2 py-0.5 rounded-full">
                                             D-{{ $daysUntil }}
                                         </span>
+                                    @endif
+                                    @if($event->status_event === 'In Progress' && $event->peserta_count === 0)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-800">Incomplete Data</span>
                                     @endif
                                 </div>
                             </div>

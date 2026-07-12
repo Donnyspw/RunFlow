@@ -5,8 +5,8 @@ namespace App\Http\Controllers\EO;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventProgress;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -19,18 +19,17 @@ class EventController extends Controller
     {
         return in_array($status, ['In Progress', 'On Progress'], true) ? 'On Progress' : $status;
     }
+
     public function show(Event $event): View
     {
-        $event->load(['client', 'progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba']);
+        $event->load(['client', 'progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba', 'review.client']);
 
-        // Catat ID pesan pertama yang belum dibaca (dari Client) sebelum ditandai
         $firstUnreadId = $event->messages
             ->where('id_pengirim', '!=', auth()->id())
             ->whereNull('read_at')
             ->sortBy('id')
             ->first()?->id;
 
-        // Tandai semua pesan dari Client sebagai sudah dibaca
         if ($firstUnreadId) {
             $event->messages()
                 ->where('id_pengirim', '!=', auth()->id())
@@ -58,13 +57,75 @@ class EventController extends Controller
         return view('eo.events.show', compact('event', 'stats', 'kategoriStats', 'firstUnreadId'));
     }
 
+    public function approve(Request $request, Event $event): RedirectResponse
+    {
+        if (! $event->isPending()) {
+            return back()->with('error', 'Hanya event berstatus Pending yang dapat disetujui.');
+        }
+
+        $event->update([
+            'status_event'     => 'In Progress',
+            'alasan_penolakan' => null,
+            'ditinjau_pada'    => now(),
+            'ditinjau_oleh'    => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Event berhasil disetujui dan status diubah menjadi In Progress.');
+    }
+
+    public function reject(Request $request, Event $event): RedirectResponse
+    {
+        if (! $event->isPending()) {
+            return back()->with('error', 'Hanya event berstatus Pending yang dapat ditolak.');
+        }
+
+        $validated = $request->validate([
+            'alasan_penolakan' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'alasan_penolakan.required' => 'Alasan penolakan wajib diisi.',
+            'alasan_penolakan.min'       => 'Alasan penolakan minimal 10 karakter.',
+        ]);
+
+        $event->update([
+            'status_event'     => 'Rejected',
+            'alasan_penolakan' => $validated['alasan_penolakan'],
+            'ditinjau_pada'    => now(),
+            'ditinjau_oleh'    => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Event ditolak. Alasan penolakan telah dikirim ke Client.');
+    }
+
     public function updateStatus(Request $request, Event $event): RedirectResponse
     {
         $request->validate([
-            'status_event' => ['required', 'in:Pending,In Progress,Done,Cancelled'],
+            'status_event' => ['required', 'in:Pending,In Progress,Completed,Rejected'],
         ]);
 
-        $event->update(['status_event' => $request->status_event]);
+        $data = ['status_event' => $request->status_event];
+
+        if ($request->status_event === 'Rejected') {
+            $request->validate([
+                'alasan_penolakan' => ['required', 'string', 'min:10', 'max:1000'],
+            ], [
+                'alasan_penolakan.required' => 'Alasan penolakan wajib diisi saat menolak event.',
+            ]);
+            $data['alasan_penolakan'] = $request->alasan_penolakan;
+            $data['ditinjau_pada'] = now();
+            $data['ditinjau_oleh'] = $request->user()->id;
+        }
+
+        if ($request->status_event === 'In Progress' && $event->isPending()) {
+            $data['ditinjau_pada'] = now();
+            $data['ditinjau_oleh'] = $request->user()->id;
+            $data['alasan_penolakan'] = null;
+        }
+
+        if ($request->status_event !== 'Rejected') {
+            $data['alasan_penolakan'] = $request->status_event === 'Pending' ? $event->alasan_penolakan : null;
+        }
+
+        $event->update($data);
 
         return back()->with('success', 'Status event berhasil diperbarui.');
     }

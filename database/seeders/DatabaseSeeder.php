@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ClientProfile;
 use App\Models\EoProfile;
+use App\Models\EoReview;
 use App\Models\Event;
 use App\Models\EventKategoriLomba;
 use App\Models\EventProgress;
@@ -68,8 +69,10 @@ class DatabaseSeeder extends Seeder
             'nama_event'     => 'Jakarta Fun Run 2025',
             'kategori_event' => 'Fun Run',
             'target_peserta' => 500,
-            'tanggal_event'  => '2025-08-17',
+            'tanggal_event'  => now()->addMonths(1)->toDateString(),
             'status_event'   => 'In Progress',
+            'ditinjau_pada'  => now()->subDays(7),
+            'ditinjau_oleh'  => $eo->id,
         ]);
 
         $kat5K = EventKategoriLomba::create([
@@ -98,7 +101,7 @@ class DatabaseSeeder extends Seeder
             'nama_event'     => 'HUT RI Marathon 2025',
             'kategori_event' => 'Marathon',
             'target_peserta' => 1000,
-            'tanggal_event'  => '2025-08-17',
+            'tanggal_event'  => now()->addMonths(2)->toDateString(),
             'status_event'   => 'Pending',
         ]);
 
@@ -110,12 +113,35 @@ class DatabaseSeeder extends Seeder
             'nama_event'     => 'Youth Run Festival',
             'kategori_event' => 'Fun Run',
             'target_peserta' => 300,
-            'tanggal_event'  => '2025-09-01',
-            'status_event'   => 'Pending',
+            'tanggal_event'  => now()->addMonths(3)->toDateString(),
+            'status_event'   => 'Rejected',
+            'alasan_penolakan' => 'Dokumen TOR belum lengkap dan target peserta kurang realistis untuk timeline yang diajukan.',
+            'ditinjau_pada'    => now()->subDay(),
+            'ditinjau_oleh'    => $eo->id,
         ]);
 
         EventKategoriLomba::create(['id_event' => $event3->id, 'nama_kategori' => '5K', 'kuota' => 200, 'urutan' => 0]);
         EventKategoriLomba::create(['id_event' => $event3->id, 'nama_kategori' => 'Fun Run', 'kuota' => 100, 'urutan' => 1]);
+
+        $eventCompleted = Event::create([
+            'id_client'      => $client->id,
+            'nama_event'     => 'Corporate Charity Run',
+            'kategori_event' => 'Charity Run',
+            'target_peserta' => 200,
+            'tanggal_event'  => now()->subDays(10)->toDateString(),
+            'status_event'   => 'Completed',
+            'ditinjau_pada'  => now()->subMonths(2),
+            'ditinjau_oleh'  => $eo->id,
+        ]);
+
+        EventKategoriLomba::create(['id_event' => $eventCompleted->id, 'nama_kategori' => '5K', 'kuota' => 200, 'urutan' => 0]);
+
+        EoReview::create([
+            'id_event'  => $eventCompleted->id,
+            'id_client' => $client->id,
+            'rating'    => 5,
+            'komentar'  => 'EO sangat profesional dan komunikatif sepanjang penyelenggaraan.',
+        ]);
 
         EventProgress::create([
             'id_event'       => $event1->id,

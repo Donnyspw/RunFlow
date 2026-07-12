@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Event extends Model
 {
@@ -16,18 +17,27 @@ class Event extends Model
         'tanggal_event',
         'file_tor',
         'status_event',
+        'alasan_penolakan',
+        'ditinjau_pada',
+        'ditinjau_oleh',
     ];
 
     protected function casts(): array
     {
         return [
             'tanggal_event' => 'date',
+            'ditinjau_pada' => 'datetime',
         ];
     }
 
     public function client(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_client');
+    }
+
+    public function ditinjauOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ditinjau_oleh');
     }
 
     public function progress(): HasMany
@@ -53,6 +63,43 @@ class Event extends Model
     public function kategoriLomba(): HasMany
     {
         return $this->hasMany(EventKategoriLomba::class, 'id_event')->orderBy('urutan');
+    }
+
+    public function review(): HasOne
+    {
+        return $this->hasOne(EoReview::class, 'id_event');
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status_event === 'Pending';
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status_event === 'Rejected';
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status_event === 'Completed';
+    }
+
+    public function isInProgress(): bool
+    {
+        return $this->status_event === 'In Progress';
+    }
+
+    public function analyticsReady(): bool
+    {
+        return in_array($this->status_event, ['In Progress', 'Completed'], true)
+            && $this->peserta()->exists();
+    }
+
+    public function isIncompleteData(): bool
+    {
+        return $this->status_event === 'In Progress'
+            && (! $this->peserta()->exists() || $this->progress()->count() === 0);
     }
 
     public function getTotalKuotaKategoriAttribute(): int

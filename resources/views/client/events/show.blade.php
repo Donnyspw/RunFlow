@@ -44,8 +44,27 @@
                 AI Insight
             </button>
             @include('components.status-badge', ['status' => $event->status_event])
+            @if($isIncompleteData)
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Incomplete Data</span>
+            @endif
         </div>
     </div>
+
+    @if($event->isRejected() && $event->alasan_penolakan)
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p class="font-semibold">Pengajuan ditolak oleh EO</p>
+        <p class="mt-1">{{ $event->alasan_penolakan }}</p>
+        @if($event->ditinjau_pada)
+            <p class="text-xs text-red-600 mt-2">Ditolak pada {{ $event->ditinjau_pada->format('d M Y H:i') }}</p>
+        @endif
+    </div>
+    @endif
+
+    @if($event->isPending())
+    <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        Data analitik akan tersedia setelah event disetujui EO dan data peserta diimpor.
+    </div>
+    @endif
 
     {{-- KPI row --}}
     @php
@@ -118,7 +137,7 @@
                         @endforeach
                     </div>
 
-                    @if($stats['jumlah_peserta'] > 0)
+                    @if($analyticsReady)
                     <div class="h-64 mt-4">
                         <canvas id="chartKategoriLomba"></canvas>
                     </div>
@@ -127,7 +146,7 @@
             </div>
 
             {{-- Statistik Revenue --}}
-            @if($stats['jumlah_peserta'] > 0)
+            @if($analyticsReady)
             <div class="card">
                 <div class="flex items-center gap-3 mb-6">
                     <div class="w-9 h-9 bg-emerald-50 rounded-xl flex items-center justify-center">
@@ -192,7 +211,7 @@
             {{-- ============================================================ --}}
             {{-- DEMOGRAFI PESERTA — Grafik Interaktif (FR-003)               --}}
             {{-- ============================================================ --}}
-            @if($stats['jumlah_peserta'] > 0)
+            @if($analyticsReady)
             <div class="card">
                 <div class="flex items-center gap-3 mb-6">
                     <div class="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center">
@@ -293,6 +312,51 @@
                     </div>
                 @endif
             </div>
+
+            {{-- Review EO (FR-007) --}}
+            @if($event->isCompleted())
+            <div class="card">
+                <h2 class="text-lg font-bold text-gray-900 mb-4">Review & Evaluasi EO</h2>
+                @if($event->review)
+                    <div class="bg-amber-50 border border-amber-100 rounded-xl p-4">
+                        <div class="flex items-center gap-1 mb-2">
+                            @for($i = 1; $i <= 5; $i++)
+                                <svg class="w-5 h-5 {{ $i <= $event->review->rating ? 'text-amber-400' : 'text-gray-300' }}" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                </svg>
+                            @endfor
+                            <span class="ml-2 text-sm font-bold text-gray-800">{{ $event->review->rating }}/5</span>
+                        </div>
+                        @if($event->review->komentar)
+                            <p class="text-sm text-gray-700">{{ $event->review->komentar }}</p>
+                        @endif
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('client.events.review.store', $event) }}" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label class="form-label">Rating <span class="text-red-500">*</span></label>
+                            <div class="flex gap-2">
+                                @for($i = 1; $i <= 5; $i++)
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="rating" value="{{ $i }}" class="peer sr-only" @checked(old('rating') == $i) required>
+                                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-gray-200 text-sm font-bold text-gray-500 peer-checked:bg-amber-400 peer-checked:text-white peer-checked:border-amber-400 hover:border-amber-300 transition">{{ $i }}</span>
+                                    </label>
+                                @endfor
+                            </div>
+                            @error('rating')
+                                <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="form-label">Komentar (opsional)</label>
+                            <textarea name="komentar" rows="3" maxlength="1000" class="form-input" placeholder="Bagaimana performa EO dalam mengelola event ini?">{{ old('komentar') }}</textarea>
+                        </div>
+                        <button type="submit" class="btn-primary text-sm">Kirim Review</button>
+                    </form>
+                @endif
+            </div>
+            @endif
 
         </div>
 
@@ -755,8 +819,8 @@ function fillPrompt(text) {
 </script>
 @endpush
 
-{{-- Chart.js — dimuat hanya jika ada data peserta --}}
-@if($stats['jumlah_peserta'] > 0)
+{{-- Chart.js — dimuat hanya jika analytics siap --}}
+@if($analyticsReady)
 @push('head')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 @endpush

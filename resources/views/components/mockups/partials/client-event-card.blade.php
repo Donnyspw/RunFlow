@@ -30,7 +30,7 @@
                         </svg>
                         {{ $event['tanggal'] }}
                     </span>
-                    @if(!empty($event['days_until']) && !in_array($event['status'], ['Done', 'Cancelled']))
+                    @if(!empty($event['days_until']) && !in_array($event['status'], ['Completed', 'Rejected', 'Done', 'Cancelled']))
                         <span class="font-bold text-accent-500 bg-accent-50 px-1.5 py-0.5 rounded-full {{ $compact ? 'text-[8px]' : 'text-[11px]' }}">
                             D-{{ $event['days_until'] }}
                         </span>

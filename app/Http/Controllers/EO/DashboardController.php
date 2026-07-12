@@ -16,7 +16,7 @@ class DashboardController extends Controller
             'total_events'  => Event::count(),
             'pending'       => Event::where('status_event', 'Pending')->count(),
             'in_progress'   => Event::where('status_event', 'In Progress')->count(),
-            'done'          => Event::where('status_event', 'Done')->count(),
+            'done'          => Event::where('status_event', 'Completed')->count(),
         ];
 
         $query = Event::with(['client.clientProfile', 'progress'])->withCount('peserta')->latest();

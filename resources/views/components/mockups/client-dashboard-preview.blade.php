@@ -56,7 +56,7 @@
             'kategori' => 'Night Run',
             'tanggal' => '10 Jan 2026',
             'days_until' => null,
-            'status' => 'Done',
+            'status' => 'Completed',
             'accent' => '#10b981',
             'progress_percent' => 100,
             'progress_done' => 8,

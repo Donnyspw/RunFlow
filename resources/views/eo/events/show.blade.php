@@ -37,16 +37,69 @@
                 @endif
             </button>
 
-            {{-- Update Status --}}
-            <form method="POST" action="{{ route('eo.events.update-status', $event) }}" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
-                @csrf @method('PATCH')
-                <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <select name="status_event" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
-                    @foreach(['Pending', 'In Progress', 'Done', 'Cancelled'] as $s)
-                        <option value="{{ $s }}" @selected($event->status_event === $s)>{{ $s }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
+            @if($event->isPending())
+                <form method="POST" action="{{ route('eo.events.approve', $event) }}">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-2 bg-track-500 hover:bg-track-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
+                        Setujui
+                    </button>
+                </form>
+                <button type="button" onclick="document.getElementById('reject-modal').classList.remove('hidden')"
+                    class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
+                    Tolak
+                </button>
+            @else
+                <form method="POST" action="{{ route('eo.events.update-status', $event) }}" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
+                    @csrf @method('PATCH')
+                    <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <select name="status_event" id="eo-status-select" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
+                        @foreach(['Pending', 'In Progress', 'Completed', 'Rejected'] as $s)
+                            <option value="{{ $s }}" @selected($event->status_event === $s)>{{ $s }}</option>
+                        @endforeach
+                    </select>
+                    <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="{{ old('alasan_penolakan', $event->alasan_penolakan) }}">
+                    <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
+                </form>
+            @endif
+        </div>
+    </div>
+
+    @if($event->isRejected() && $event->alasan_penolakan)
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p class="font-semibold">Event ditolak</p>
+        <p class="mt-1">{{ $event->alasan_penolakan }}</p>
+    </div>
+    @endif
+
+    @if($event->review)
+    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p class="font-semibold">Review Client: {{ $event->review->rating }}/5</p>
+        @if($event->review->komentar)
+            <p class="mt-1">{{ $event->review->komentar }}</p>
+        @endif
+    </div>
+    @endif
+
+    {{-- Reject Modal --}}
+    <div id="reject-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/40" onclick="document.getElementById('reject-modal').classList.add('hidden')"></div>
+        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Tolak Pengajuan Event</h3>
+            <p class="text-sm text-gray-500 mb-4">Alasan penolakan akan dikirim ke Client.</p>
+            <form method="POST" action="{{ route('eo.events.reject', $event) }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="form-label">Alasan Penolakan <span class="text-red-500">*</span></label>
+                    <textarea name="alasan_penolakan" rows="4" required minlength="10" maxlength="1000"
+                        class="form-input" placeholder="Jelaskan alasan penolakan minimal 10 karakter...">{{ old('alasan_penolakan') }}</textarea>
+                    @error('alasan_penolakan')
+                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" onclick="document.getElementById('reject-modal').classList.add('hidden')" class="btn-secondary text-sm">Batal</button>
+                    <button type="submit" class="bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Tolak Event</button>
+                </div>
             </form>
         </div>
     </div>

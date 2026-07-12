@@ -45,14 +45,21 @@
             [
                 'label' => 'Dashboard',
                 'route' => route('eo.dashboard'),
-                'active' => request()->routeIs('eo.dashboard', 'eo.manage-events', 'eo.events.show', 'eo.events.update-status', 'eo.events.progress.*', 'eo.progress.*'),
+                'active' => request()->routeIs('eo.dashboard', 'eo.manage-events', 'eo.events.show', 'eo.events.update-status', 'eo.events.progress.*', 'eo.progress.*', 'eo.events.approve', 'eo.events.reject'),
                 'icon' => 'dashboard',
             ],
             [
                 'label' => 'Data Peserta',
                 'route' => route('eo.data-peserta'),
-                'active' => request()->routeIs('eo.data-peserta', 'eo.events.upload-csv', 'eo.events.upload-csv.store', 'eo.events.peserta'),
+                'active' => request()->routeIs('eo.data-peserta', 'eo.events.upload-csv', 'eo.events.upload-csv.store', 'eo.events.peserta', 'eo.events.peserta-template'),
                 'icon' => 'users',
+            ],
+            [
+                'label' => 'Notifikasi',
+                'route' => route('eo.notifications.index'),
+                'active' => request()->routeIs('eo.notifications.*'),
+                'icon' => 'bell',
+                'badge' => $notificationCount,
             ],
             [
                 'label' => 'Pesan',

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->integer('target_peserta');
             $table->date('tanggal_event');
             $table->string('file_tor')->nullable();
-            $table->enum('status_event', ['Pending', 'In Progress', 'Done', 'Cancelled'])->default('Pending');
+            $table->enum('status_event', ['Pending', 'In Progress', 'Completed', 'Rejected'])->default('Pending');
             $table->timestamps();
         });
     }

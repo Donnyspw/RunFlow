@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\AiChat;
 use App\Models\Event;
 use App\Models\EventKategoriLomba;
-use Illuminate\Http\Request;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class EventController extends Controller
 {
@@ -29,12 +30,13 @@ class EventController extends Controller
             'nama_event'     => ['required', 'string', 'max:255'],
             'kategori_event' => ['required', Rule::in($jenisEventOptions)],
             'target_peserta' => ['required', 'integer', 'min:1'],
-            'tanggal_event'  => ['required', 'date'],
+            'tanggal_event'  => ['required', 'date', 'after_or_equal:today'],
             'file_tor'       => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
             'kategori_lomba'           => ['required', 'array', 'min:1'],
             'kategori_lomba.*.nama'    => ['required', 'string', 'max:100'],
             'kategori_lomba.*.kuota'   => ['required', 'integer', 'min:1'],
         ], [
+            'tanggal_event.after_or_equal' => 'Tanggal event tidak boleh sudah berlalu.',
             'kategori_lomba.required' => 'Minimal satu kategori lomba harus diisi.',
             'kategori_lomba.*.nama.required' => 'Nama kategori lomba wajib diisi.',
             'kategori_lomba.*.kuota.required' => 'Kuota kategori lomba wajib diisi.',
@@ -63,24 +65,28 @@ class EventController extends Controller
             ]);
         }
 
+        NotificationService::notifyEOStaff(
+            'event_submitted',
+            $event,
+            "Pengajuan event baru: {$event->nama_event} dari {$request->user()->name}."
+        );
+
         return redirect()->route('client.dashboard')
-            ->with('success', 'Event berhasil dibuat.');
+            ->with('success', 'Event berhasil dibuat. EO telah menerima notifikasi pengajuan Anda.');
     }
 
     public function show(Event $event): View
     {
         $this->authorize('view', $event);
 
-        $event->load(['progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba', 'aiChats.user']);
+        $event->load(['progress', 'messages.pengirim', 'peserta.kategoriLomba', 'kategoriLomba', 'aiChats.user', 'review']);
 
-        // Catat ID pesan pertama yang belum dibaca (dari EO) sebelum ditandai
         $firstUnreadId = $event->messages
             ->where('id_pengirim', '!=', auth()->id())
             ->whereNull('read_at')
             ->sortBy('id')
             ->first()?->id;
 
-        // Tandai semua pesan dari EO sebagai sudah dibaca
         if ($firstUnreadId) {
             $event->messages()
                 ->where('id_pengirim', '!=', auth()->id())
@@ -111,7 +117,7 @@ class EventController extends Controller
             '20-29'    => $event->peserta->filter(fn ($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
             '30-39'    => $event->peserta->filter(fn ($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
             '40-49'    => $event->peserta->filter(fn ($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
-            '50+'   => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
+            '50+'      => $event->peserta->filter(fn ($p) => $p->usia >= 50)->count(),
         ];
 
         $revenueStats = $event->kategoriLomba->map(function ($kat) use ($event) {
@@ -133,6 +139,12 @@ class EventController extends Controller
             ? (int) round($event->peserta->avg('nominal_pembayaran'))
             : 0;
 
+        $analyticsReady = in_array($event->status_event, ['In Progress', 'Completed'], true)
+            && $stats['jumlah_peserta'] > 0;
+
+        $isIncompleteData = $event->status_event === 'In Progress'
+            && ($stats['jumlah_peserta'] === 0 || $event->progress->isEmpty());
+
         return view('client.events.show', compact(
             'event',
             'stats',
@@ -142,6 +154,8 @@ class EventController extends Controller
             'revenueStats',
             'totalRevenue',
             'rataRataBayar',
+            'analyticsReady',
+            'isIncompleteData',
         ));
     }
 
@@ -155,26 +169,50 @@ class EventController extends Controller
 
         $event->load(['peserta', 'progress', 'kategoriLomba']);
 
-        $context = $this->buildContext($event);
-        $jawaban = $this->callLLM($request->pertanyaan, $context);
+        $pertanyaan = trim($request->pertanyaan);
+
+        if ($this->isAmbiguousQuestion($pertanyaan)) {
+            $jawaban = 'Pertanyaan Anda terlalu umum atau ambigu. Coba lebih spesifik, misalnya: "Kategori lomba mana yang paling diminati?", "Bagaimana distribusi gender peserta?", atau "Berapa persen target peserta yang sudah tercapai?"';
+        } else {
+            $context = $this->buildContext($event);
+            $jawaban = $this->callLLM($pertanyaan, $context);
+        }
 
         AiChat::create([
             'id_event'   => $event->id,
             'id_user'    => $request->user()->id,
-            'pertanyaan' => $request->pertanyaan,
+            'pertanyaan' => $pertanyaan,
             'jawaban'    => $jawaban,
         ]);
 
         if ($request->expectsJson()) {
             return response()->json([
-                'pertanyaan'  => $request->pertanyaan,
-                'jawaban'     => $jawaban,
-                'time'        => now()->format('H:i'),
-                'user_initial'=> strtoupper(substr($request->user()->name, 0, 1)),
+                'pertanyaan'   => $pertanyaan,
+                'jawaban'      => $jawaban,
+                'time'         => now()->format('H:i'),
+                'user_initial' => strtoupper(substr($request->user()->name, 0, 1)),
             ]);
         }
 
         return back()->with('success', 'Jawaban AI berhasil disimpan.');
+    }
+
+    private function isAmbiguousQuestion(string $pertanyaan): bool
+    {
+        $normalized = mb_strtolower(trim($pertanyaan));
+        $normalized = rtrim($normalized, '?!.');
+
+        if (mb_strlen($normalized) < 10) {
+            return true;
+        }
+
+        $ambiguous = [
+            'bagaimana', 'gimana', 'info', 'data', 'apa', 'kenapa',
+            'tolong', 'bantu', 'analisis', 'analisa', 'lihat', 'cek',
+            'bagaimana?', 'gimana?', 'info?', 'data?',
+        ];
+
+        return in_array($normalized, $ambiguous, true);
     }
 
     private function buildContext(Event $event): string
@@ -184,6 +222,15 @@ class EventController extends Controller
         $laki      = $peserta->where('gender', 'L')->count();
         $perempuan = $peserta->where('gender', 'P')->count();
         $progress  = $event->progress->map(fn ($p) => "{$p->nama_tahapan} ({$p->status_tahapan})")->join(', ');
+
+        $usiaGroups = [
+            'under_20' => $peserta->filter(fn ($p) => $p->usia !== null && $p->usia < 20)->count(),
+            '20-29'    => $peserta->filter(fn ($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
+            '30-39'    => $peserta->filter(fn ($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
+            '40-49'    => $peserta->filter(fn ($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
+            '50+'      => $peserta->filter(fn ($p) => $p->usia >= 50)->count(),
+        ];
+        $usiaStr = collect($usiaGroups)->map(fn ($c, $k) => "{$k}: {$c}")->join(', ');
 
         $kategoriLombaStr = $event->kategoriLomba->map(function ($kat) use ($peserta) {
             $terdaftar = $peserta->where('id_kategori_lomba', $kat->id)->count();
@@ -198,17 +245,24 @@ class EventController extends Controller
             return "{$kat->nama_kategori}: Rp " . number_format($revenue, 0, ',', '.');
         })->join(', ');
 
-        return "Event: {$event->nama_event}\n"
+        $context = "Event: {$event->nama_event}\n"
             . "Jenis Event: {$event->kategori_event}\n"
             . "Tanggal: {$event->tanggal_event->format('d M Y')}\n"
             . "Target Peserta: {$event->target_peserta}\n"
             . "Jumlah Peserta Terdaftar: $jumlah\n"
             . "Gender - Laki-laki: $laki, Perempuan: $perempuan\n"
+            . "Sebaran Usia: $usiaStr\n"
             . "Kategori Lomba: $kategoriLombaStr\n"
             . "Total Revenue: Rp " . number_format($totalRevenue, 0, ',', '.') . "\n"
             . "Revenue per Kategori: $revenuePerKategori\n"
             . "Progress Tahapan: $progress\n"
             . "Status Event: {$event->status_event}";
+
+        if ($jumlah > 500) {
+            $context .= "\n\nCatatan: Data dibatasi ke ringkasan agregat karena volume peserta besar ({$jumlah} orang). Analisis berdasarkan statistik di atas.";
+        }
+
+        return $context;
     }
 
     private function callLLM(string $pertanyaan, string $context): string
@@ -221,7 +275,9 @@ class EventController extends Controller
             return 'Fitur AI tidak tersedia saat ini. Silakan konfigurasi LLM_API_KEY.';
         }
 
-        $prompt = "Kamu adalah asisten analitik event lari. Berikut data event:\n\n{$context}\n\nPertanyaan: {$pertanyaan}";
+        $prompt = "Kamu adalah asisten analitik event lari. Jawab berdasarkan data yang diberikan.\n"
+            . "Jika pertanyaan ambigu atau tidak cukup spesifik, minta pengguna memperjelas sebelum menganalisis.\n\n"
+            . "Data event:\n{$context}\n\nPertanyaan: {$pertanyaan}";
 
         try {
             $client = new \GuzzleHttp\Client(['timeout' => 30]);

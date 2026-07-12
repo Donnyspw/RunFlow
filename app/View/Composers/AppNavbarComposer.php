@@ -3,6 +3,7 @@
 namespace App\View\Composers;
 
 use App\Models\Message;
+use App\Services\NotificationService;
 use Illuminate\View\View;
 
 class AppNavbarComposer
@@ -12,7 +13,10 @@ class AppNavbarComposer
         $user = auth()->user();
 
         if (! $user) {
-            $view->with('unreadCount', 0);
+            $view->with([
+                'unreadCount' => 0,
+                'notificationCount' => 0,
+            ]);
 
             return;
         }
@@ -22,12 +26,17 @@ class AppNavbarComposer
                 ->where('id_pengirim', '!=', $user->id)
                 ->whereNull('read_at')
                 ->count();
+            $notificationCount = 0;
         } else {
             $unreadCount = Message::where('id_pengirim', '!=', $user->id)
                 ->whereNull('read_at')
                 ->count();
+            $notificationCount = NotificationService::unreadCountFor($user);
         }
 
-        $view->with('unreadCount', $unreadCount);
+        $view->with([
+            'unreadCount' => $unreadCount,
+            'notificationCount' => $notificationCount,
+        ]);
     }
 }
