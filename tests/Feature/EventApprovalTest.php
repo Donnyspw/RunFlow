@@ -8,8 +8,6 @@ use App\Models\Event;
 use App\Models\EventKategoriLomba;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class EventApprovalTest extends TestCase
@@ -65,6 +63,11 @@ class EventApprovalTest extends TestCase
             'status_event' => 'In Progress',
             'ditinjau_oleh' => $eo->id,
         ]);
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $client->id,
+            'type' => 'event_approved',
+            'id_event' => $event->id,
+        ]);
     }
 
     public function test_eo_can_reject_pending_event_with_reason(): void
@@ -83,6 +86,11 @@ class EventApprovalTest extends TestCase
             'id' => $event->id,
             'status_event' => 'Rejected',
             'alasan_penolakan' => 'Dokumen TOR belum lengkap untuk diproses.',
+        ]);
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $client->id,
+            'type' => 'event_rejected',
+            'id_event' => $event->id,
         ]);
     }
 
@@ -103,5 +111,165 @@ class EventApprovalTest extends TestCase
             'id' => $event->id,
             'status_event' => 'Pending',
         ]);
+    }
+
+    public function test_eo_can_unreject_to_in_progress(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update([
+            'status_event' => 'Rejected',
+            'alasan_penolakan' => 'Dokumen TOR belum lengkap untuk diproses.',
+            'ditinjau_pada' => now(),
+            'ditinjau_oleh' => $eo->id,
+        ]);
+
+        $response = $this->actingAs($eo)
+            ->post(route('eo.events.unreject', $event));
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'In Progress',
+            'alasan_penolakan' => null,
+        ]);
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $client->id,
+            'type' => 'event_unrejected',
+            'id_event' => $event->id,
+        ]);
+    }
+
+    public function test_rejected_cannot_jump_to_completed_via_update_status(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update([
+            'status_event' => 'Rejected',
+            'alasan_penolakan' => 'Dokumen TOR belum lengkap untuk diproses.',
+        ]);
+
+        $response = $this->actingAs($eo)
+            ->from(route('eo.events.show', $event))
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'Completed',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'Rejected',
+        ]);
+    }
+
+    public function test_rejected_cannot_use_update_status_to_in_progress(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update([
+            'status_event' => 'Rejected',
+            'alasan_penolakan' => 'Dokumen TOR belum lengkap untuk diproses.',
+        ]);
+
+        $response = $this->actingAs($eo)
+            ->from(route('eo.events.show', $event))
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'In Progress',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'Rejected',
+        ]);
+    }
+
+    public function test_in_progress_can_complete(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update(['status_event' => 'In Progress']);
+
+        $response = $this->actingAs($eo)
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'Completed',
+            ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'Completed',
+        ]);
+        $this->assertDatabaseHas('app_notifications', [
+            'user_id' => $client->id,
+            'type' => 'event_completed',
+            'id_event' => $event->id,
+        ]);
+    }
+
+    public function test_completed_is_terminal(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update(['status_event' => 'Completed']);
+
+        $response = $this->actingAs($eo)
+            ->from(route('eo.events.show', $event))
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'Pending',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'Completed',
+        ]);
+    }
+
+    public function test_in_progress_cannot_go_back_to_pending(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update(['status_event' => 'In Progress']);
+
+        $response = $this->actingAs($eo)
+            ->from(route('eo.events.show', $event))
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'Pending',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'In Progress',
+        ]);
+    }
+
+    public function test_client_can_view_notifications(): void
+    {
+        $client = $this->makeClient();
+        $event = $this->makePendingEvent($client);
+
+        AppNotification::create([
+            'user_id' => $client->id,
+            'type' => 'event_approved',
+            'id_event' => $event->id,
+            'pesan' => 'Event disetujui.',
+        ]);
+
+        $this->actingAs($client)
+            ->get(route('client.notifications.index'))
+            ->assertOk()
+            ->assertSee('Event disetujui.');
     }
 }

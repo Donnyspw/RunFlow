@@ -34,6 +34,10 @@ Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->g
     Route::get('/messages', [Client\MessageController::class, 'index'])->name('messages.index');
     Route::get('/events/{event}/messages', [Client\MessageController::class, 'fetch'])->name('messages.fetch');
     Route::post('/events/{event}/messages', [Client\MessageController::class, 'store'])->name('messages.store');
+
+    Route::get('/notifications', [Client\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{notification}/read', [Client\NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [Client\NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 });
 
 Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(function () {
@@ -43,6 +47,7 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
     Route::get('/events/{event}', [EO\EventController::class, 'show'])->name('events.show');
     Route::post('/events/{event}/approve', [EO\EventController::class, 'approve'])->name('events.approve');
     Route::post('/events/{event}/reject', [EO\EventController::class, 'reject'])->name('events.reject');
+    Route::post('/events/{event}/unreject', [EO\EventController::class, 'unreject'])->name('events.unreject');
     Route::patch('/events/{event}/status', [EO\EventController::class, 'updateStatus'])->name('events.update-status');
     Route::post('/events/{event}/progress', [EO\EventController::class, 'storeProgress'])->name('events.progress.store');
     Route::post('/events/{event}/progress-template', [EO\EventController::class, 'applyProgressTemplate'])->name('events.progress.template');

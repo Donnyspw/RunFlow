@@ -70,6 +70,35 @@ class Event extends Model
         return $this->hasOne(EoReview::class, 'id_event');
     }
 
+    /** @var list<string> */
+    public const STATUSES = ['Pending', 'In Progress', 'Completed', 'Rejected'];
+
+    /**
+     * Allowed next statuses from the current status (EO-driven workflow).
+     *
+     * Pending  → In Progress | Rejected  (via approve / reject)
+     * In Progress → Completed | Rejected
+     * Rejected → In Progress             (via unreject)
+     * Completed → (terminal)
+     *
+     * @return list<string>
+     */
+    public function allowedTransitions(): array
+    {
+        return match ($this->status_event) {
+            'Pending' => ['In Progress', 'Rejected'],
+            'In Progress' => ['Completed', 'Rejected'],
+            'Rejected' => ['In Progress'],
+            'Completed' => [],
+            default => [],
+        };
+    }
+
+    public function canTransitionTo(string $status): bool
+    {
+        return in_array($status, $this->allowedTransitions(), true);
+    }
+
     public function isPending(): bool
     {
         return $this->status_event === 'Pending';

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\EO;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventProgress;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -63,12 +64,22 @@ class EventController extends Controller
             return back()->with('error', 'Hanya event berstatus Pending yang dapat disetujui.');
         }
 
+        if (! $event->canTransitionTo('In Progress')) {
+            return back()->with('error', 'Transisi status tidak diizinkan.');
+        }
+
         $event->update([
             'status_event'     => 'In Progress',
             'alasan_penolakan' => null,
             'ditinjau_pada'    => now(),
             'ditinjau_oleh'    => $request->user()->id,
         ]);
+
+        NotificationService::notifyClient(
+            'event_approved',
+            $event,
+            "Pengajuan \"{$event->nama_event}\" telah disetujui dan status diubah menjadi In Progress."
+        );
 
         return back()->with('success', 'Event berhasil disetujui dan status diubah menjadi In Progress.');
     }
@@ -77,6 +88,10 @@ class EventController extends Controller
     {
         if (! $event->isPending()) {
             return back()->with('error', 'Hanya event berstatus Pending yang dapat ditolak.');
+        }
+
+        if (! $event->canTransitionTo('Rejected')) {
+            return back()->with('error', 'Transisi status tidak diizinkan.');
         }
 
         $validated = $request->validate([
@@ -93,39 +108,107 @@ class EventController extends Controller
             'ditinjau_oleh'    => $request->user()->id,
         ]);
 
+        NotificationService::notifyClient(
+            'event_rejected',
+            $event,
+            "Pengajuan \"{$event->nama_event}\" ditolak. Alasan: {$validated['alasan_penolakan']}"
+        );
+
         return back()->with('success', 'Event ditolak. Alasan penolakan telah dikirim ke Client.');
+    }
+
+    public function unreject(Request $request, Event $event): RedirectResponse
+    {
+        if (! $event->isRejected()) {
+            return back()->with('error', 'Hanya event berstatus Rejected yang dapat dibatalkan penolakannya.');
+        }
+
+        if (! $event->canTransitionTo('In Progress')) {
+            return back()->with('error', 'Transisi status tidak diizinkan.');
+        }
+
+        $event->update([
+            'status_event'     => 'In Progress',
+            'alasan_penolakan' => null,
+            'ditinjau_pada'    => now(),
+            'ditinjau_oleh'    => $request->user()->id,
+        ]);
+
+        NotificationService::notifyClient(
+            'event_unrejected',
+            $event,
+            "Penolakan \"{$event->nama_event}\" dibatalkan. Event kini berstatus In Progress."
+        );
+
+        return back()->with('success', 'Penolakan dibatalkan. Event kembali ke status In Progress.');
     }
 
     public function updateStatus(Request $request, Event $event): RedirectResponse
     {
         $request->validate([
-            'status_event' => ['required', 'in:Pending,In Progress,Completed,Rejected'],
+            'status_event' => ['required', Rule::in(Event::STATUSES)],
         ]);
 
-        $data = ['status_event' => $request->status_event];
+        $next = $request->status_event;
 
-        if ($request->status_event === 'Rejected') {
+        if ($next === $event->status_event) {
+            return back()->with('success', 'Status event tidak berubah.');
+        }
+
+        if (! $event->canTransitionTo($next)) {
+            return back()->with(
+                'error',
+                "Tidak dapat mengubah status dari {$event->status_event} ke {$next}."
+            );
+        }
+
+        // Rejected → In Progress must use the explicit unreject action.
+        if ($event->isRejected() && $next === 'In Progress') {
+            return back()->with(
+                'error',
+                'Gunakan tombol Batalkan Penolakan untuk mengaktifkan kembali event yang ditolak.'
+            );
+        }
+
+        // Pending approvals/rejections use dedicated endpoints.
+        if ($event->isPending()) {
+            return back()->with(
+                'error',
+                'Gunakan tombol Setujui atau Tolak untuk memproses pengajuan Pending.'
+            );
+        }
+
+        $data = ['status_event' => $next];
+
+        if ($next === 'Rejected') {
             $request->validate([
                 'alasan_penolakan' => ['required', 'string', 'min:10', 'max:1000'],
             ], [
                 'alasan_penolakan.required' => 'Alasan penolakan wajib diisi saat menolak event.',
+                'alasan_penolakan.min'       => 'Alasan penolakan minimal 10 karakter.',
             ]);
             $data['alasan_penolakan'] = $request->alasan_penolakan;
             $data['ditinjau_pada'] = now();
             $data['ditinjau_oleh'] = $request->user()->id;
-        }
-
-        if ($request->status_event === 'In Progress' && $event->isPending()) {
-            $data['ditinjau_pada'] = now();
-            $data['ditinjau_oleh'] = $request->user()->id;
+        } else {
             $data['alasan_penolakan'] = null;
         }
 
-        if ($request->status_event !== 'Rejected') {
-            $data['alasan_penolakan'] = $request->status_event === 'Pending' ? $event->alasan_penolakan : null;
-        }
-
         $event->update($data);
+
+        if ($next === 'Rejected') {
+            NotificationService::notifyClient(
+                'event_rejected',
+                $event,
+                "Event \"{$event->nama_event}\" ditolak. Alasan: {$request->alasan_penolakan}"
+            );
+        } elseif ($next === 'Completed') {
+            NotificationService::notifyClient(
+                'event_completed',
+                $event,
+                "Event \"{$event->nama_event}\" telah ditandai Completed."
+            );
+        }
 
         return back()->with('success', 'Status event berhasil diperbarui.');
     }

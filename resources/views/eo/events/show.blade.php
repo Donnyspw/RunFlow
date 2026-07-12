@@ -44,22 +44,34 @@
                         Setujui
                     </button>
                 </form>
-                <button type="button" onclick="document.getElementById('reject-modal').classList.remove('hidden')"
+                <button type="button" onclick="document.getElementById('reject-form') && (document.getElementById('reject-form').dataset.mode = ''); document.getElementById('reject-modal').classList.remove('hidden')"
                     class="inline-flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
                     Tolak
                 </button>
-            @else
-                <form method="POST" action="{{ route('eo.events.update-status', $event) }}" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
+            @elseif($event->isRejected())
+                <form method="POST" action="{{ route('eo.events.unreject', $event) }}"
+                    onsubmit="return confirm('Batalkan penolakan dan aktifkan kembali event ini sebagai In Progress?')">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-2 bg-track-500 hover:bg-track-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm">
+                        Batalkan Penolakan
+                    </button>
+                </form>
+                @include('components.status-badge', ['status' => $event->status_event])
+            @elseif($event->isInProgress())
+                <form method="POST" action="{{ route('eo.events.update-status', $event) }}" id="eo-status-form" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
                     @csrf @method('PATCH')
                     <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <select name="status_event" id="eo-status-select" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
-                        @foreach(['Pending', 'In Progress', 'Completed', 'Rejected'] as $s)
-                            <option value="{{ $s }}" @selected($event->status_event === $s)>{{ $s }}</option>
+                        <option value="In Progress" selected>In Progress</option>
+                        @foreach($event->allowedTransitions() as $s)
+                            <option value="{{ $s }}">{{ $s }}</option>
                         @endforeach
                     </select>
-                    <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="{{ old('alasan_penolakan', $event->alasan_penolakan) }}">
+                    <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="">
                     <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
                 </form>
+            @else
+                @include('components.status-badge', ['status' => $event->status_event])
             @endif
         </div>
     </div>
@@ -80,17 +92,17 @@
     </div>
     @endif
 
-    {{-- Reject Modal --}}
+    {{-- Reject Modal (Pending reject + In Progress → Rejected) --}}
     <div id="reject-modal" class="hidden fixed inset-0 z-[80] flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-slate-900/40" onclick="document.getElementById('reject-modal').classList.add('hidden')"></div>
         <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
             <h3 class="text-lg font-bold text-gray-900 mb-2">Tolak Pengajuan Event</h3>
             <p class="text-sm text-gray-500 mb-4">Alasan penolakan akan dikirim ke Client.</p>
-            <form method="POST" action="{{ route('eo.events.reject', $event) }}" class="space-y-4">
+            <form method="POST" action="{{ route('eo.events.reject', $event) }}" id="reject-form" class="space-y-4">
                 @csrf
                 <div>
                     <label class="form-label">Alasan Penolakan <span class="text-red-500">*</span></label>
-                    <textarea name="alasan_penolakan" rows="4" required minlength="10" maxlength="1000"
+                    <textarea name="alasan_penolakan" id="reject-modal-reason" rows="4" required minlength="10" maxlength="1000"
                         class="form-input" placeholder="Jelaskan alasan penolakan minimal 10 karakter...">{{ old('alasan_penolakan') }}</textarea>
                     @error('alasan_penolakan')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -403,6 +415,55 @@
 </div>
 
 @push('scripts')
+<script>
+// ── Status form: require reason when rejecting from In Progress ─────────
+(function () {
+    const form = document.getElementById('eo-status-form');
+    const select = document.getElementById('eo-status-select');
+    const reasonInput = document.getElementById('eo-reject-reason');
+    const modal = document.getElementById('reject-modal');
+    const modalReason = document.getElementById('reject-modal-reason');
+    const rejectForm = document.getElementById('reject-form');
+
+    if (!form || !select) return;
+
+    form.addEventListener('submit', function (e) {
+        if (select.value !== 'Rejected') {
+            if (reasonInput) reasonInput.value = '';
+            return;
+        }
+
+        e.preventDefault();
+        if (modal) {
+            if (rejectForm) {
+                rejectForm.dataset.mode = 'status-update';
+            }
+            modal.classList.remove('hidden');
+            modalReason?.focus();
+        }
+    });
+
+    if (rejectForm) {
+        rejectForm.addEventListener('submit', function (e) {
+            if (rejectForm.dataset.mode !== 'status-update') return;
+
+            e.preventDefault();
+            const reason = (modalReason?.value || '').trim();
+            if (reason.length < 10) {
+                modalReason?.setCustomValidity('Alasan penolakan minimal 10 karakter.');
+                modalReason?.reportValidity();
+                return;
+            }
+            modalReason?.setCustomValidity('');
+            if (reasonInput) reasonInput.value = reason;
+            select.value = 'Rejected';
+            rejectForm.dataset.mode = '';
+            modal?.classList.add('hidden');
+            form.submit();
+        });
+    }
+})();
+</script>
 <script>
 // ── Drawer open/close ───────────────────────────────────────────────────
 (function () {

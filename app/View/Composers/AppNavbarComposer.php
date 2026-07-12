@@ -26,13 +26,13 @@ class AppNavbarComposer
                 ->where('id_pengirim', '!=', $user->id)
                 ->whereNull('read_at')
                 ->count();
-            $notificationCount = 0;
         } else {
             $unreadCount = Message::where('id_pengirim', '!=', $user->id)
                 ->whereNull('read_at')
                 ->count();
-            $notificationCount = NotificationService::unreadCountFor($user);
         }
+
+        $notificationCount = NotificationService::unreadCountFor($user);
 
         $view->with([
             'unreadCount' => $unreadCount,

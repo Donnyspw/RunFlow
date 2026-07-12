@@ -22,6 +22,13 @@
                 'icon' => 'dashboard',
             ],
             [
+                'label' => 'Notifikasi',
+                'route' => route('client.notifications.index'),
+                'active' => request()->routeIs('client.notifications.*'),
+                'icon' => 'bell',
+                'badge' => $notificationCount,
+            ],
+            [
                 'label' => 'Pesan',
                 'route' => route('client.messages.index'),
                 'active' => request()->routeIs('client.messages.*'),
@@ -45,7 +52,7 @@
             [
                 'label' => 'Dashboard',
                 'route' => route('eo.dashboard'),
-                'active' => request()->routeIs('eo.dashboard', 'eo.manage-events', 'eo.events.show', 'eo.events.update-status', 'eo.events.progress.*', 'eo.progress.*', 'eo.events.approve', 'eo.events.reject'),
+                'active' => request()->routeIs('eo.dashboard', 'eo.manage-events', 'eo.events.show', 'eo.events.update-status', 'eo.events.progress.*', 'eo.progress.*', 'eo.events.approve', 'eo.events.reject', 'eo.events.unreject'),
                 'icon' => 'dashboard',
             ],
             [
