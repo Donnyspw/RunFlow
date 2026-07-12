@@ -200,7 +200,7 @@
                 </div>
 
                 @if($totalRevenue > 0)
-                <div class="h-64">
+                <div class="h-52">
                     <canvas id="chartRevenue"></canvas>
                 </div>
                 @endif

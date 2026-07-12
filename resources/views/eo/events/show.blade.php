@@ -27,7 +27,7 @@
 
         <div class="flex items-center gap-2 flex-wrap">
             <button type="button" data-drawer-open="drawer-chat-client"
-                class="relative inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow">
+                class="relative inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
                 </svg>
@@ -404,7 +404,7 @@
     </div>
 
     {{-- Drawer: Pesan Client --}}
-    <x-drawer id="drawer-chat-client" title="Pesan dengan Client" :subtitle="$event->messages->count() . ' pesan'" accent="accent">
+    <x-drawer id="drawer-chat-client" title="Pesan dengan Client" :subtitle="$event->messages->count() . ' pesan'" accent="primary">
         <x-slot:icon>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
@@ -591,7 +591,7 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapper.className = 'flex items-end gap-2 ' + (msg.is_me ? 'flex-row-reverse' : '');
 
         const avatarChar  = msg.pengirim_name.charAt(0).toUpperCase();
-        const avatarColor = msg.is_me ? 'bg-accent-500' : 'bg-primary-600';
+        const avatarColor = msg.is_me ? 'bg-primary-600' : 'bg-slate-500';
 
         wrapper.innerHTML = `
             <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
@@ -602,7 +602,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ${msg.is_me ? 'Saya' : msg.pengirim_name} · ${msg.time}
                 </p>
                 <div class="px-4 py-3 text-sm leading-relaxed shadow-sm break-words ${msg.is_me
-                    ? 'bg-accent-500 text-white rounded-2xl rounded-br-sm'
+                    ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
                     : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200'}">
                     ${msg.isi_pesan.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
                 </div>
