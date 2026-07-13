@@ -202,14 +202,13 @@ class EventController extends Controller
         $normalized = mb_strtolower(trim($pertanyaan));
         $normalized = rtrim($normalized, '?!.');
 
-        if (mb_strlen($normalized) < 10) {
+        if ($normalized === '') {
             return true;
         }
 
         $ambiguous = [
             'bagaimana', 'gimana', 'info', 'data', 'apa', 'kenapa',
             'tolong', 'bantu', 'analisis', 'analisa', 'lihat', 'cek',
-            'bagaimana?', 'gimana?', 'info?', 'data?',
         ];
 
         return in_array($normalized, $ambiguous, true);
@@ -234,8 +233,11 @@ class EventController extends Controller
 
         $kategoriLombaStr = $event->kategoriLomba->map(function ($kat) use ($peserta) {
             $terdaftar = $peserta->where('id_kategori_lomba', $kat->id)->count();
+            $persentase = $kat->kuota > 0
+                ? round(($terdaftar / $kat->kuota) * 100, 1)
+                : 0;
 
-            return "{$kat->nama_kategori}: {$terdaftar}/{$kat->kuota}";
+            return "{$kat->nama_kategori}: {$terdaftar} pendaftar dari kuota {$kat->kuota} ({$persentase}% terisi)";
         })->join(', ');
 
         $totalRevenue = $peserta->sum('nominal_pembayaran');
@@ -275,8 +277,14 @@ class EventController extends Controller
             return 'Fitur AI tidak tersedia saat ini. Silakan konfigurasi LLM_API_KEY.';
         }
 
-        $prompt = "Kamu adalah asisten analitik event lari. Jawab berdasarkan data yang diberikan.\n"
-            . "Jika pertanyaan ambigu atau tidak cukup spesifik, minta pengguna memperjelas sebelum menganalisis.\n\n"
+        $prompt = "Kamu adalah asisten analitik event lari. Jawab langsung, ringkas, dan berdasarkan data yang diberikan.\n"
+            . "Gunakan definisi berikut secara konsisten:\n"
+            . "- \"paling diminati\" atau \"terpopuler\" berarti jumlah pendaftar terbanyak.\n"
+            . "- \"keterisian kuota tertinggi\" berarti persentase pendaftar terhadap kuota terbesar.\n"
+            . "- \"kuota terbesar\" berarti kapasitas slot terbesar yang disediakan.\n"
+            . "Jika pertanyaan memiliki beberapa penafsiran yang masuk akal, pilih penafsiran yang paling sesuai, berikan jawaban utama terlebih dahulu, lalu sebutkan alternatifnya secara singkat bila relevan.\n"
+            . "Hanya minta klarifikasi jika pertanyaan benar-benar tidak memiliki topik atau metrik yang dapat dianalisis, seperti \"gimana\", \"info\", atau \"analisis\".\n"
+            . "Jangan meminta klarifikasi jika jawaban masih dapat diberikan dari data yang tersedia.\n\n"
             . "Data event:\n{$context}\n\nPertanyaan: {$pertanyaan}";
 
         try {

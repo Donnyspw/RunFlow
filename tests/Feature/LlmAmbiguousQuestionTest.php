@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Client\EventController;
 use App\Models\AiChat;
 use App\Models\ClientProfile;
 use App\Models\Event;
@@ -42,5 +43,15 @@ class LlmAmbiguousQuestionTest extends TestCase
             'pertanyaan' => 'gimana',
         ]);
         $this->assertSame(1, AiChat::count());
+    }
+
+    public function test_short_question_with_a_clear_metric_is_not_ambiguous(): void
+    {
+        $controller = app(EventController::class);
+        $method = new \ReflectionMethod($controller, 'isAmbiguousQuestion');
+
+        $this->assertFalse($method->invoke($controller, 'kuota 5k'));
+        $this->assertFalse($method->invoke($controller, 'peserta?'));
+        $this->assertTrue($method->invoke($controller, 'gimana'));
     }
 }
