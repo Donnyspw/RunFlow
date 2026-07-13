@@ -1,10 +1,12 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Client;
 use App\Http\Controllers\EO;
 use App\Http\Controllers\EventTorController;
+use App\Http\Controllers\MessageAttachmentController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('welcome'))->name('home');
 
@@ -19,12 +21,14 @@ Route::get('/dashboard', [AuthController::class, 'dashboard'])->name('dashboard'
 
 Route::middleware('auth')->group(function () {
     Route::get('/events/{event}/tor', [EventTorController::class, 'download'])->name('events.tor.download');
+    Route::get('/messages/{message}/attachment', [MessageAttachmentController::class, 'show'])
+        ->name('messages.attachment');
 });
 
 Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->group(function () {
     Route::get('/dashboard', [Client\DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/events', fn (\Illuminate\Http\Request $request) => redirect()->route('client.dashboard', $request->query()))->name('events.index');
+    Route::get('/events', fn (Request $request) => redirect()->route('client.dashboard', $request->query()))->name('events.index');
     Route::get('/events/create', [Client\EventController::class, 'create'])->name('events.create');
     Route::post('/events', [Client\EventController::class, 'store'])->name('events.store');
     Route::get('/events/{event}', [Client\EventController::class, 'show'])->name('events.show');
@@ -43,7 +47,7 @@ Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->g
 Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(function () {
     Route::get('/dashboard', [EO\DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/manage-events', fn (\Illuminate\Http\Request $request) => redirect()->route('eo.dashboard', $request->query()))->name('manage-events');
+    Route::get('/manage-events', fn (Request $request) => redirect()->route('eo.dashboard', $request->query()))->name('manage-events');
     Route::get('/events/{event}', [EO\EventController::class, 'show'])->name('events.show');
     Route::post('/events/{event}/approve', [EO\EventController::class, 'approve'])->name('events.approve');
     Route::post('/events/{event}/reject', [EO\EventController::class, 'reject'])->name('events.reject');

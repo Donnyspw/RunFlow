@@ -685,6 +685,12 @@ function fillPrompt(text) {
     const msgForm  = document.getElementById('msg-form');
     const msgInput = document.getElementById('msg-input');
     const msgBtn   = document.getElementById('msg-btn');
+    const msgFile  = document.getElementById('msg-file');
+    const fileBtn  = document.getElementById('msg-file-btn');
+    const filePreview = document.getElementById('msg-file-preview');
+    const fileName = document.getElementById('msg-file-name');
+    const fileRemove = document.getElementById('msg-file-remove');
+    const errorText = document.getElementById('msg-error');
 
     if (!msgBody || !msgForm) return;
 
@@ -705,13 +711,57 @@ function fillPrompt(text) {
         msgBody.scrollTop = msgBody.scrollHeight;
     }
 
+    function escapeHtml(value) {
+        const element = document.createElement('div');
+        element.textContent = value ?? '';
+        return element.innerHTML;
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes) return '0 KB';
+        return bytes < 1048576
+            ? `${(bytes / 1024).toFixed(1)} KB`
+            : `${(bytes / 1048576).toFixed(1)} MB`;
+    }
+
+    function attachmentMarkup(msg) {
+        if (!msg.attachment_url) return '';
+
+        const url = escapeHtml(msg.attachment_url);
+        const name = escapeHtml(msg.attachment_name || 'Lampiran');
+        const margin = msg.isi_pesan ? 'mb-2' : '';
+
+        if (msg.attachment_is_image) {
+            return `<a href="${url}" target="_blank" rel="noopener" class="block ${margin}">
+                <img src="${url}" alt="${name}" class="max-w-full max-h-64 rounded-xl object-contain bg-black/5">
+            </a>`;
+        }
+
+        const fileBackground = msg.is_me ? 'bg-white/15' : 'bg-gray-100';
+        return `<a href="${url}" class="block ${margin}">
+            <span class="flex items-center gap-2 rounded-xl px-3 py-2 ${fileBackground}">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
+                </svg>
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold">${name}</span>
+                    <span class="block text-xs opacity-75">${formatBytes(msg.attachment_size)}</span>
+                </span>
+            </span>
+        </a>`;
+    }
+
     // Bangun elemen bubble baru dari data JSON
     function buildBubble(msg) {
         const wrapper = document.createElement('div');
         wrapper.className = 'flex items-end gap-2 ' + (msg.is_me ? 'flex-row-reverse' : '');
 
-        const avatarChar = msg.pengirim_name.charAt(0).toUpperCase();
+        const senderName = escapeHtml(msg.pengirim_name);
+        const avatarChar = escapeHtml(msg.pengirim_name.charAt(0).toUpperCase());
         const avatarColor = msg.is_me ? 'bg-primary-600' : 'bg-slate-500';
+        const messageText = msg.isi_pesan
+            ? `<div>${escapeHtml(msg.isi_pesan)}</div>`
+            : '';
 
         wrapper.innerHTML = `
             <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
@@ -719,12 +769,13 @@ function fillPrompt(text) {
             </div>
             <div class="min-w-0 max-w-[75%] space-y-1">
                 <p class="text-xs text-gray-400 ${msg.is_me ? 'text-right' : ''} px-1">
-                    ${msg.is_me ? 'Saya' : msg.pengirim_name} · ${msg.time}
+                    ${msg.is_me ? 'Saya' : senderName} · ${escapeHtml(msg.time)}
                 </p>
                 <div class="px-4 py-3 text-sm leading-relaxed shadow-sm break-words ${msg.is_me
                     ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
                     : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200'}">
-                    ${msg.isi_pesan.replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+                    ${attachmentMarkup(msg)}
+                    ${messageText}
                 </div>
             </div>`;
 
@@ -741,6 +792,7 @@ function fillPrompt(text) {
 
         const shouldScroll = isAtBottom();
         messages.forEach(msg => {
+            if (msg.id <= lastId) return;
             msgBody.appendChild(buildBubble(msg));
             lastId = Math.max(lastId, msg.id);
         });
@@ -775,6 +827,37 @@ function fillPrompt(text) {
     // Mulai polling
     setInterval(poll, 3000);
 
+    function showError(message) {
+        errorText.textContent = message;
+        errorText.classList.toggle('hidden', !message);
+    }
+
+    function clearFile() {
+        msgFile.value = '';
+        fileName.textContent = '';
+        filePreview.classList.add('hidden');
+        filePreview.classList.remove('flex');
+    }
+
+    fileBtn.addEventListener('click', () => msgFile.click());
+    fileRemove.addEventListener('click', clearFile);
+    msgFile.addEventListener('change', function () {
+        const file = msgFile.files[0];
+        showError('');
+        if (!file) {
+            clearFile();
+            return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+            clearFile();
+            showError('Ukuran lampiran maksimal 10 MB.');
+            return;
+        }
+        fileName.textContent = `${file.name} (${formatBytes(file.size)})`;
+        filePreview.classList.remove('hidden');
+        filePreview.classList.add('flex');
+    });
+
     msgInput.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
@@ -786,21 +869,28 @@ function fillPrompt(text) {
     msgForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const text = msgInput.value.trim();
-        if (!text) return;
+        const file = msgFile.files[0];
+        if (!text && !file) return;
 
         msgInput.disabled = true;
+        msgFile.disabled  = true;
+        fileBtn.disabled  = true;
         msgBtn.disabled   = true;
+        showError('');
 
         try {
+            const formData = new FormData();
+            if (text) formData.append('isi_pesan', text);
+            if (file) formData.append('attachment', file);
+
             const res = await fetch(storeUrl, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                     'X-Requested-With': 'XMLHttpRequest',
                 },
-                body: JSON.stringify({ isi_pesan: text }),
+                body: formData,
             });
 
             if (res.ok) {
@@ -808,10 +898,20 @@ function fillPrompt(text) {
                 appendMessages([msg]);
                 msgInput.value = '';
                 msgInput.style.height = 'auto';
+                clearFile();
+            } else if (res.status === 422) {
+                const data = await res.json();
+                showError(Object.values(data.errors || {}).flat()[0] || 'Lampiran tidak valid.');
+            } else {
+                showError('Pesan gagal dikirim. Silakan coba lagi.');
             }
-        } catch (_) {}
+        } catch (_) {
+            showError('Koneksi bermasalah. Silakan coba lagi.');
+        }
 
         msgInput.disabled = false;
+        msgFile.disabled  = false;
+        fileBtn.disabled  = false;
         msgBtn.disabled   = false;
         msgInput.focus();
     });

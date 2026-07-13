@@ -15,7 +15,30 @@
                 {{ $isMe
                     ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
                     : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200' }}">
-                {{ $msg->isi_pesan }}
+                @if($msg->attachment_path)
+                    <a href="{{ route('messages.attachment', $msg) }}"
+                       class="block mb-2 {{ $isMe ? 'text-white' : 'text-gray-800' }}"
+                       target="{{ $msg->attachmentIsImage() ? '_blank' : '_self' }}">
+                        @if($msg->attachmentIsImage())
+                            <img src="{{ route('messages.attachment', $msg) }}"
+                                 alt="{{ $msg->attachment_name }}"
+                                 class="max-w-full max-h-64 rounded-xl object-contain bg-black/5">
+                        @else
+                            <span class="flex items-center gap-2 rounded-xl px-3 py-2 {{ $isMe ? 'bg-white/15' : 'bg-gray-100' }}">
+                                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
+                                </svg>
+                                <span class="min-w-0">
+                                    <span class="block truncate font-semibold">{{ $msg->attachment_name }}</span>
+                                    <span class="block text-xs opacity-75">{{ number_format(($msg->attachment_size ?? 0) / 1024, 1) }} KB</span>
+                                </span>
+                            </span>
+                        @endif
+                    </a>
+                @endif
+                @if($msg->isi_pesan)
+                    <div>{{ $msg->isi_pesan }}</div>
+                @endif
             </div>
         </div>
     </div>
@@ -33,14 +56,22 @@
 </div>
 
 <div class="bg-white border-t border-gray-100 px-4 py-3 flex-shrink-0">
-    <form id="eo-msg-form" class="flex items-end gap-2">
+    <form id="eo-msg-form" class="flex items-end gap-2" enctype="multipart/form-data">
         @csrf
+        <input id="eo-msg-file" name="attachment" type="file" class="hidden"
+               accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip">
+        <button type="button" id="eo-msg-file-btn"
+                class="w-10 h-10 text-gray-500 hover:text-primary-600 hover:bg-primary-50 rounded-full flex items-center justify-center flex-shrink-0 transition-colors self-end"
+                title="Lampirkan gambar atau file">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
+            </svg>
+        </button>
         <textarea
             id="eo-msg-input"
             rows="1"
-            required
             autocomplete="off"
-            maxlength="1000"
+            maxlength="2000"
             class="flex-1 px-4 py-3 text-sm text-gray-800 bg-gray-50 border border-gray-200 rounded-2xl resize-none focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-200 placeholder-gray-400 transition-all leading-relaxed"
             placeholder="Balas pesan client…"
             oninput="this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,96)+'px';"
@@ -54,5 +85,10 @@
             </svg>
         </button>
     </form>
-    <p class="text-xs text-gray-400 mt-1.5 px-1">Tekan Enter untuk kirim, Shift+Enter untuk baris baru</p>
+    <div id="eo-msg-file-preview" class="hidden mt-2 px-2 py-1.5 bg-gray-50 rounded-lg text-xs text-gray-600 items-center gap-2">
+        <span id="eo-msg-file-name" class="truncate flex-1"></span>
+        <button type="button" id="eo-msg-file-remove" class="text-red-500 hover:text-red-700 font-semibold">Hapus</button>
+    </div>
+    <p id="eo-msg-error" class="hidden text-xs text-red-600 mt-1.5 px-1"></p>
+    <p class="text-xs text-gray-400 mt-1.5 px-1">Maks. 10 MB · Enter untuk kirim, Shift+Enter untuk baris baru</p>
 </div>

@@ -11,6 +11,10 @@ class Message extends Model
         'id_event',
         'id_pengirim',
         'isi_pesan',
+        'attachment_path',
+        'attachment_name',
+        'attachment_mime',
+        'attachment_size',
         'read_at',
     ];
 
@@ -26,5 +30,37 @@ class Message extends Model
     public function pengirim(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_pengirim');
+    }
+
+    public function hasAttachment(): bool
+    {
+        return filled($this->attachment_path);
+    }
+
+    public function attachmentIsImage(): bool
+    {
+        return $this->hasAttachment()
+            && str_starts_with((string) $this->attachment_mime, 'image/');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toChatPayload(int $userId): array
+    {
+        return [
+            'id' => $this->id,
+            'isi_pesan' => $this->isi_pesan,
+            'pengirim_name' => $this->pengirim->name,
+            'is_me' => $this->id_pengirim === $userId,
+            'time' => $this->created_at->format('H:i'),
+            'attachment_url' => $this->hasAttachment()
+                ? route('messages.attachment', $this)
+                : null,
+            'attachment_name' => $this->attachment_name,
+            'attachment_mime' => $this->attachment_mime,
+            'attachment_size' => $this->attachment_size,
+            'attachment_is_image' => $this->attachmentIsImage(),
+        ];
     }
 }

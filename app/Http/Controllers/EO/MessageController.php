@@ -6,9 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Message;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 class MessageController extends Controller
 {
@@ -16,9 +20,9 @@ class MessageController extends Controller
     {
         // Ambil semua event yang punya pesan, grup per event (seperti WhatsApp)
         $conversations = Event::whereHas('messages')
-            ->with(['messages' => fn($q) => $q->with('pengirim')->latest(), 'client'])
+            ->with(['messages' => fn ($q) => $q->with('pengirim')->latest(), 'client'])
             ->get()
-            ->sortByDesc(fn($event) => $event->messages->first()?->created_at)
+            ->sortByDesc(fn ($event) => $event->messages->first()?->created_at)
             ->values();
 
         return view('eo.messages.index', compact('conversations'));
@@ -26,43 +30,67 @@ class MessageController extends Controller
 
     public function fetch(Request $request, Event $event): JsonResponse
     {
+        $this->authorize('view', $event);
+
         $afterId = $request->integer('after_id', 0);
 
         $messages = $event->messages()
             ->with('pengirim')
-            ->when($afterId, fn($q) => $q->where('id', '>', $afterId))
+            ->when($afterId, fn ($q) => $q->where('id', '>', $afterId))
             ->get()
-            ->map(fn($msg) => [
-                'id'            => $msg->id,
-                'isi_pesan'     => $msg->isi_pesan,
-                'pengirim_name' => $msg->pengirim->name,
-                'is_me'         => $msg->id_pengirim === auth()->id(),
-                'time'          => $msg->created_at->format('H:i'),
-            ]);
+            ->map(fn (Message $msg) => $msg->toChatPayload($request->user()->id));
 
         return response()->json($messages);
     }
 
     public function store(Request $request, Event $event): JsonResponse|RedirectResponse
     {
-        $request->validate([
-            'isi_pesan' => ['required', 'string', 'max:2000'],
+        $this->authorize('view', $event);
+
+        $validated = $request->validate([
+            'isi_pesan' => ['nullable', 'required_without:attachment', 'string', 'max:2000'],
+            'attachment' => [
+                'nullable',
+                'required_without:isi_pesan',
+                'file',
+                'mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,csv,txt,zip',
+                'max:10240',
+            ],
         ]);
 
-        $msg = Message::create([
-            'id_event'    => $event->id,
-            'id_pengirim' => $request->user()->id,
-            'isi_pesan'   => $request->isi_pesan,
-        ]);
+        $attachmentPath = null;
+
+        try {
+            $file = $request->file('attachment');
+            $attachmentPath = $file?->store("chat-attachments/{$event->id}", 'local');
+
+            if ($file && ! $attachmentPath) {
+                throw new RuntimeException('Lampiran gagal disimpan.');
+            }
+
+            $msg = Message::create([
+                'id_event' => $event->id,
+                'id_pengirim' => $request->user()->id,
+                'isi_pesan' => $validated['isi_pesan'] ?? null,
+                'attachment_path' => $attachmentPath,
+                'attachment_name' => $file
+                    ? Str::limit(basename($file->getClientOriginalName()), 255, '')
+                    : null,
+                'attachment_mime' => $file?->getMimeType(),
+                'attachment_size' => $file?->getSize(),
+            ]);
+        } catch (Throwable $exception) {
+            if ($attachmentPath) {
+                Storage::disk('local')->delete($attachmentPath);
+            }
+
+            throw $exception;
+        }
+
+        $msg->setRelation('pengirim', $request->user());
 
         if ($request->expectsJson()) {
-            return response()->json([
-                'id'            => $msg->id,
-                'isi_pesan'     => $msg->isi_pesan,
-                'pengirim_name' => $request->user()->name,
-                'is_me'         => true,
-                'time'          => $msg->created_at->format('H:i'),
-            ], 201);
+            return response()->json($msg->toChatPayload($request->user()->id), 201);
         }
 
         return back()->with('success', 'Pesan berhasil dikirim.');
