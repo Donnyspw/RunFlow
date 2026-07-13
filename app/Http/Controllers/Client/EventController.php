@@ -115,7 +115,7 @@ class EventController extends Controller
         ];
 
         $usiaGroups = [
-            'under_20' => $event->peserta->filter(fn ($p) => $p->usia !== null && $p->usia < 20)->count(),
+            'under 20' => $event->peserta->filter(fn ($p) => $p->usia !== null && $p->usia < 20)->count(),
             '20-29' => $event->peserta->filter(fn ($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
             '30-39' => $event->peserta->filter(fn ($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
             '40-49' => $event->peserta->filter(fn ($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
@@ -225,7 +225,7 @@ class EventController extends Controller
         $progress = $event->progress->map(fn ($p) => "{$p->nama_tahapan} ({$p->status_tahapan})")->join(', ');
 
         $usiaGroups = [
-            'under_20' => $peserta->filter(fn ($p) => $p->usia !== null && $p->usia < 20)->count(),
+            'under 20' => $peserta->filter(fn ($p) => $p->usia !== null && $p->usia < 20)->count(),
             '20-29' => $peserta->filter(fn ($p) => $p->usia >= 20 && $p->usia <= 29)->count(),
             '30-39' => $peserta->filter(fn ($p) => $p->usia >= 30 && $p->usia <= 39)->count(),
             '40-49' => $peserta->filter(fn ($p) => $p->usia >= 40 && $p->usia <= 49)->count(),
