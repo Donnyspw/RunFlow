@@ -99,6 +99,44 @@ class Event extends Model
         return in_array($status, $this->allowedTransitions(), true);
     }
 
+    /**
+     * Event may be marked Completed only when participant data exists
+     * and every progress step is Done (at least one step required).
+     */
+    public function canBeCompleted(): bool
+    {
+        return $this->completionBlockers() === [];
+    }
+
+    /**
+     * Human-readable reasons why Completed is not allowed yet.
+     *
+     * @return list<string>
+     */
+    public function completionBlockers(): array
+    {
+        $blockers = [];
+
+        if (! $this->peserta()->exists()) {
+            $blockers[] = 'Impor data peserta terlebih dahulu.';
+        }
+
+        $progress = $this->relationLoaded('progress')
+            ? $this->progress
+            : $this->progress()->get();
+
+        if ($progress->isEmpty()) {
+            $blockers[] = 'Tambahkan dan selesaikan tahapan progress terlebih dahulu.';
+        } else {
+            $unfinished = $progress->reject(fn ($p) => $p->status_tahapan === 'Done')->count();
+            if ($unfinished > 0) {
+                $blockers[] = "Masih ada {$unfinished} tahapan progress yang belum Done.";
+            }
+        }
+
+        return $blockers;
+    }
+
     public function isPending(): bool
     {
         return $this->status_event === 'Pending';

@@ -179,6 +179,18 @@ class EventController extends Controller
             );
         }
 
+        if ($next === 'Completed') {
+            $event->loadMissing(['peserta', 'progress']);
+            $blockers = $event->completionBlockers();
+
+            if ($blockers !== []) {
+                return back()->with(
+                    'error',
+                    'Event belum bisa di-Complete. '.implode(' ', $blockers)
+                );
+            }
+        }
+
         $data = ['status_event' => $next];
 
         if ($next === 'Rejected') {

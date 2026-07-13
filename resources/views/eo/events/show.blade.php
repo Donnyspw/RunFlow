@@ -58,18 +58,28 @@
                 </form>
                 @include('components.status-badge', ['status' => $event->status_event])
             @elseif($event->isInProgress())
-                <form method="POST" action="{{ route('eo.events.update-status', $event) }}" id="eo-status-form" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
-                    @csrf @method('PATCH')
-                    <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <select name="status_event" id="eo-status-select" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
-                        <option value="In Progress" selected>In Progress</option>
-                        @foreach($event->allowedTransitions() as $s)
-                            <option value="{{ $s }}">{{ $s }}</option>
-                        @endforeach
-                    </select>
-                    <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="">
-                    <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
-                </form>
+                @php $canComplete = $event->canBeCompleted(); @endphp
+                <div class="flex flex-col items-end gap-1.5">
+                    <form method="POST" action="{{ route('eo.events.update-status', $event) }}" id="eo-status-form" class="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm">
+                        @csrf @method('PATCH')
+                        <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <select name="status_event" id="eo-status-select" class="text-sm border-0 focus:outline-none focus:ring-0 bg-transparent font-medium text-gray-700 pr-6 py-0.5">
+                            <option value="In Progress" selected>In Progress</option>
+                            @foreach($event->allowedTransitions() as $s)
+                                <option value="{{ $s }}" @disabled($s === 'Completed' && ! $canComplete)>
+                                    {{ $s }}{{ $s === 'Completed' && ! $canComplete ? ' (belum siap)' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <input type="hidden" name="alasan_penolakan" id="eo-reject-reason" value="">
+                        <button type="submit" class="btn-primary text-xs py-1.5 px-3">Simpan Status Event</button>
+                    </form>
+                    @if(! $canComplete)
+                        <p class="text-xs text-amber-700 max-w-sm text-right">
+                            Complete membutuhkan data peserta dan semua progress berstatus Done.
+                        </p>
+                    @endif
+                </div>
             @else
                 @include('components.status-badge', ['status' => $event->status_event])
             @endif

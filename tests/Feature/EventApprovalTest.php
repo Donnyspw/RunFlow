@@ -6,6 +6,8 @@ use App\Models\AppNotification;
 use App\Models\ClientProfile;
 use App\Models\Event;
 use App\Models\EventKategoriLomba;
+use App\Models\EventProgress;
+use App\Models\PesertaEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -189,12 +191,109 @@ class EventApprovalTest extends TestCase
         ]);
     }
 
-    public function test_in_progress_can_complete(): void
+    public function test_in_progress_cannot_complete_without_peserta(): void
     {
         $client = $this->makeClient();
         $eo = $this->makeEo();
         $event = $this->makePendingEvent($client);
         $event->update(['status_event' => 'In Progress']);
+
+        EventProgress::create([
+            'id_event' => $event->id,
+            'nama_tahapan' => 'Persiapan',
+            'status_tahapan' => 'Done',
+            'urutan' => 1,
+        ]);
+
+        $response = $this->actingAs($eo)
+            ->from(route('eo.events.show', $event))
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'Completed',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'In Progress',
+        ]);
+    }
+
+    public function test_in_progress_cannot_complete_with_unfinished_progress(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update(['status_event' => 'In Progress']);
+
+        $kategori = $event->kategoriLomba()->first();
+        PesertaEvent::create([
+            'id_event' => $event->id,
+            'id_kategori_lomba' => $kategori->id,
+            'id_pendaftaran' => 'REG-001',
+            'nama_peserta' => 'Ahmad',
+            'gender' => 'L',
+            'usia' => 25,
+            'kategori' => $kategori->nama_kategori,
+            'ukuran_jersey' => 'M',
+            'waktu_daftar' => now(),
+            'nominal_pembayaran' => 150000,
+        ]);
+
+        EventProgress::create([
+            'id_event' => $event->id,
+            'nama_tahapan' => 'Persiapan',
+            'status_tahapan' => 'On Progress',
+            'urutan' => 1,
+        ]);
+
+        $response = $this->actingAs($eo)
+            ->from(route('eo.events.show', $event))
+            ->patch(route('eo.events.update-status', $event), [
+                'status_event' => 'Completed',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('events', [
+            'id' => $event->id,
+            'status_event' => 'In Progress',
+        ]);
+    }
+
+    public function test_in_progress_can_complete_when_ready(): void
+    {
+        $client = $this->makeClient();
+        $eo = $this->makeEo();
+        $event = $this->makePendingEvent($client);
+        $event->update(['status_event' => 'In Progress']);
+
+        $kategori = $event->kategoriLomba()->first();
+        PesertaEvent::create([
+            'id_event' => $event->id,
+            'id_kategori_lomba' => $kategori->id,
+            'id_pendaftaran' => 'REG-001',
+            'nama_peserta' => 'Ahmad',
+            'gender' => 'L',
+            'usia' => 25,
+            'kategori' => $kategori->nama_kategori,
+            'ukuran_jersey' => 'M',
+            'waktu_daftar' => now(),
+            'nominal_pembayaran' => 150000,
+        ]);
+
+        EventProgress::create([
+            'id_event' => $event->id,
+            'nama_tahapan' => 'Persiapan',
+            'status_tahapan' => 'Done',
+            'urutan' => 1,
+        ]);
+        EventProgress::create([
+            'id_event' => $event->id,
+            'nama_tahapan' => 'Pelaksanaan',
+            'status_tahapan' => 'Done',
+            'urutan' => 2,
+        ]);
 
         $response = $this->actingAs($eo)
             ->patch(route('eo.events.update-status', $event), [
