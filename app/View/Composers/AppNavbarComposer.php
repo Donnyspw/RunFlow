@@ -25,10 +25,12 @@ class AppNavbarComposer
             $unreadCount = Message::whereHas('event', fn ($q) => $q->where('id_client', $user->id))
                 ->where('id_pengirim', '!=', $user->id)
                 ->whereNull('read_at')
+                ->whereNull('deleted_at')
                 ->count();
         } else {
             $unreadCount = Message::where('id_pengirim', '!=', $user->id)
                 ->whereNull('read_at')
+                ->whereNull('deleted_at')
                 ->count();
         }
 

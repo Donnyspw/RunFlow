@@ -38,6 +38,7 @@ Route::prefix('client')->name('client.')->middleware(['auth', 'role:Client'])->g
     Route::get('/messages', [Client\MessageController::class, 'index'])->name('messages.index');
     Route::get('/events/{event}/messages', [Client\MessageController::class, 'fetch'])->name('messages.fetch');
     Route::post('/events/{event}/messages', [Client\MessageController::class, 'store'])->name('messages.store');
+    Route::delete('/events/{event}/messages/{message}', [Client\MessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::get('/notifications', [Client\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{notification}/read', [Client\NotificationController::class, 'markRead'])->name('notifications.read');
@@ -68,6 +69,7 @@ Route::prefix('eo')->name('eo.')->middleware(['auth', 'role:EO'])->group(functio
     Route::get('/messages', [EO\MessageController::class, 'index'])->name('messages.index');
     Route::get('/events/{event}/messages', [EO\MessageController::class, 'fetch'])->name('messages.fetch');
     Route::post('/events/{event}/messages', [EO\MessageController::class, 'store'])->name('messages.store');
+    Route::delete('/events/{event}/messages/{message}', [EO\MessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::get('/notifications', [EO\NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{notification}/read', [EO\NotificationController::class, 'markRead'])->name('notifications.read');

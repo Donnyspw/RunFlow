@@ -14,7 +14,7 @@ class MessageAttachmentController extends Controller
         $message->loadMissing('event');
         $this->authorize('view', $message->event);
 
-        if (! $message->hasAttachment() || ! Storage::disk('local')->exists($message->attachment_path)) {
+        if ($message->isDeleted() || ! $message->hasAttachment() || ! Storage::disk('local')->exists($message->attachment_path)) {
             abort(404, 'Lampiran pesan tidak ditemukan.');
         }
 

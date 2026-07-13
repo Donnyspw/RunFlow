@@ -28,6 +28,7 @@ class EventController extends Controller
         $firstUnreadId = $event->messages
             ->where('id_pengirim', '!=', auth()->id())
             ->whereNull('read_at')
+            ->whereNull('deleted_at')
             ->sortBy('id')
             ->first()?->id;
 
@@ -42,17 +43,17 @@ class EventController extends Controller
             $terdaftar = $event->peserta->where('id_kategori_lomba', $kat->id)->count();
 
             return [
-                'nama'      => $kat->nama_kategori,
-                'kuota'     => $kat->kuota,
+                'nama' => $kat->nama_kategori,
+                'kuota' => $kat->kuota,
                 'terdaftar' => $terdaftar,
-                'persen'    => $kat->kuota > 0 ? min(100, round(($terdaftar / $kat->kuota) * 100, 1)) : 0,
-                'sisa'      => max(0, $kat->kuota - $terdaftar),
+                'persen' => $kat->kuota > 0 ? min(100, round(($terdaftar / $kat->kuota) * 100, 1)) : 0,
+                'sisa' => max(0, $kat->kuota - $terdaftar),
             ];
         });
 
         $stats = [
             'jumlah_peserta' => $event->peserta->count(),
-            'gender'         => $event->peserta->groupBy('gender')->map->count(),
+            'gender' => $event->peserta->groupBy('gender')->map->count(),
         ];
 
         return view('eo.events.show', compact('event', 'stats', 'kategoriStats', 'firstUnreadId'));
@@ -69,10 +70,10 @@ class EventController extends Controller
         }
 
         $event->update([
-            'status_event'     => 'In Progress',
+            'status_event' => 'In Progress',
             'alasan_penolakan' => null,
-            'ditinjau_pada'    => now(),
-            'ditinjau_oleh'    => $request->user()->id,
+            'ditinjau_pada' => now(),
+            'ditinjau_oleh' => $request->user()->id,
         ]);
 
         NotificationService::notifyClient(
@@ -98,14 +99,14 @@ class EventController extends Controller
             'alasan_penolakan' => ['required', 'string', 'min:10', 'max:1000'],
         ], [
             'alasan_penolakan.required' => 'Alasan penolakan wajib diisi.',
-            'alasan_penolakan.min'       => 'Alasan penolakan minimal 10 karakter.',
+            'alasan_penolakan.min' => 'Alasan penolakan minimal 10 karakter.',
         ]);
 
         $event->update([
-            'status_event'     => 'Rejected',
+            'status_event' => 'Rejected',
             'alasan_penolakan' => $validated['alasan_penolakan'],
-            'ditinjau_pada'    => now(),
-            'ditinjau_oleh'    => $request->user()->id,
+            'ditinjau_pada' => now(),
+            'ditinjau_oleh' => $request->user()->id,
         ]);
 
         NotificationService::notifyClient(
@@ -128,10 +129,10 @@ class EventController extends Controller
         }
 
         $event->update([
-            'status_event'     => 'In Progress',
+            'status_event' => 'In Progress',
             'alasan_penolakan' => null,
-            'ditinjau_pada'    => now(),
-            'ditinjau_oleh'    => $request->user()->id,
+            'ditinjau_pada' => now(),
+            'ditinjau_oleh' => $request->user()->id,
         ]);
 
         NotificationService::notifyClient(
@@ -185,7 +186,7 @@ class EventController extends Controller
                 'alasan_penolakan' => ['required', 'string', 'min:10', 'max:1000'],
             ], [
                 'alasan_penolakan.required' => 'Alasan penolakan wajib diisi saat menolak event.',
-                'alasan_penolakan.min'       => 'Alasan penolakan minimal 10 karakter.',
+                'alasan_penolakan.min' => 'Alasan penolakan minimal 10 karakter.',
             ]);
             $data['alasan_penolakan'] = $request->alasan_penolakan;
             $data['ditinjau_pada'] = now();
@@ -216,17 +217,17 @@ class EventController extends Controller
     public function storeProgress(Request $request, Event $event): RedirectResponse
     {
         $request->validate([
-            'nama_tahapan'   => ['required', 'string', 'max:255'],
+            'nama_tahapan' => ['required', 'string', 'max:255'],
             'status_tahapan' => ['required', Rule::in([...self::TAHAPAN_STATUSES, 'On Progress'])],
-            'catatan'        => ['nullable', 'string', 'max:1000'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
         ]);
 
         EventProgress::create([
-            'id_event'       => $event->id,
-            'nama_tahapan'   => $request->nama_tahapan,
+            'id_event' => $event->id,
+            'nama_tahapan' => $request->nama_tahapan,
             'status_tahapan' => $this->normalizeTahapanStatus($request->status_tahapan),
-            'catatan'        => $request->catatan,
-            'urutan'         => $event->progress()->max('urutan') + 1,
+            'catatan' => $request->catatan,
+            'urutan' => $event->progress()->max('urutan') + 1,
         ]);
 
         return back()->with('success', 'Progress berhasil ditambahkan.');
@@ -245,11 +246,11 @@ class EventController extends Controller
             }
 
             EventProgress::create([
-                'id_event'       => $event->id,
-                'nama_tahapan'   => $step,
+                'id_event' => $event->id,
+                'nama_tahapan' => $step,
                 'status_tahapan' => 'Pending',
-                'catatan'        => null,
-                'urutan'         => $nextOrder++,
+                'catatan' => null,
+                'urutan' => $nextOrder++,
             ]);
 
             $created++;
@@ -265,15 +266,15 @@ class EventController extends Controller
     public function updateProgress(Request $request, EventProgress $progress): RedirectResponse
     {
         $request->validate([
-            'nama_tahapan'   => ['required', 'string', 'max:255'],
+            'nama_tahapan' => ['required', 'string', 'max:255'],
             'status_tahapan' => ['required', Rule::in([...self::TAHAPAN_STATUSES, 'On Progress'])],
-            'catatan'        => ['nullable', 'string', 'max:1000'],
+            'catatan' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $progress->update([
-            'nama_tahapan'   => $request->nama_tahapan,
+            'nama_tahapan' => $request->nama_tahapan,
             'status_tahapan' => $this->normalizeTahapanStatus($request->status_tahapan),
-            'catatan'        => $request->catatan,
+            'catatan' => $request->catatan,
         ]);
 
         return back()->with('success', 'Progress berhasil diperbarui.');
@@ -289,7 +290,7 @@ class EventController extends Controller
     public function reorderProgress(Request $request, Event $event)
     {
         $validated = $request->validate([
-            'order'   => ['required', 'array'],
+            'order' => ['required', 'array'],
             'order.*' => ['required', 'integer'],
         ]);
 

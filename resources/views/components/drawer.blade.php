@@ -24,14 +24,15 @@
 @endphp
 
 <div id="{{ $id }}"
-     class="drawer-root fixed inset-0 z-50 hidden"
+     class="drawer-root fixed inset-0 z-[100] hidden"
+     style="z-index: 100;"
      role="dialog"
      aria-modal="true"
      aria-labelledby="{{ $id }}-title">
     <div class="drawer-overlay absolute inset-0 bg-gray-900/40 backdrop-blur-[1px] transition-opacity"
          data-drawer-close="{{ $id }}"></div>
 
-    <div class="drawer-panel absolute right-0 top-0 h-full w-full max-w-lg bg-white shadow-2xl flex flex-col transform transition-transform duration-200 ease-out translate-x-full overflow-hidden">
+    <div class="drawer-panel fixed top-0 right-0 bottom-0 h-[100dvh] max-h-[100dvh] w-full max-w-lg bg-white shadow-2xl flex flex-col transition-transform duration-200 ease-out translate-x-full overflow-hidden rounded-none">
         <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0 bg-white">
             <div class="flex items-center gap-3 min-w-0">
                 @if(isset($icon))
@@ -61,3 +62,17 @@
         </div>
     </div>
 </div>
+
+@once
+@push('scripts')
+<script>
+(function () {
+    document.querySelectorAll('.drawer-root').forEach((el) => {
+        if (el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+    });
+})();
+</script>
+@endpush
+@endonce

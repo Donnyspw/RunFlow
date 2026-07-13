@@ -29,7 +29,7 @@
                     $lastMsg    = $event->messages->first();
                     $isMe       = $lastMsg->id_pengirim === auth()->id();
                     $initial    = strtoupper(substr($event->nama_event, 0, 1));
-                    $unreadCnt  = $event->messages->where('id_pengirim', '!=', auth()->id())->whereNull('read_at')->count();
+                    $unreadCnt  = $event->messages->where('id_pengirim', '!=', auth()->id())->whereNull('read_at')->whereNull('deleted_at')->count();
                     $hasUnread  = $unreadCnt > 0;
                 @endphp
                 <a href="{{ route('client.events.show', ['event' => $event, 'open' => 'chat']) }}"
@@ -64,7 +64,7 @@
                                 @if($isMe)
                                     <span class="text-gray-400">Saya: </span>
                                 @endif
-                                {{ $lastMsg->isi_pesan }}
+                                {{ $lastMsg->previewText() }}
                             </p>
                             @if($hasUnread)
                                 <span class="flex-shrink-0 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full">

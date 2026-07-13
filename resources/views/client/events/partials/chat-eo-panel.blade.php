@@ -2,6 +2,7 @@
     @forelse($event->messages as $msg)
     @php $isMe = $msg->id_pengirim === auth()->id(); @endphp
     <div class="flex items-end gap-2 {{ $isMe ? 'flex-row-reverse' : '' }}"
+         data-msg-id="{{ $msg->id }}"
          {{ isset($firstUnreadId) && $msg->id === $firstUnreadId ? 'id=msg-first-unread' : '' }}>
         <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm
             {{ $isMe ? 'bg-primary-600' : 'bg-slate-500' }}">
@@ -12,35 +13,50 @@
                 {{ $isMe ? 'Saya' : $msg->pengirim->name }}
                 · {{ $msg->created_at->format('H:i') }}
             </p>
-            <div class="px-4 py-3 text-sm leading-relaxed shadow-sm break-words
-                {{ $isMe
-                    ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
-                    : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200' }}">
-                @if($msg->attachment_path)
-                    <a href="{{ route('messages.attachment', $msg) }}"
-                       class="block mb-2 {{ $isMe ? 'text-white' : 'text-gray-800' }}"
-                       target="{{ $msg->attachmentIsImage() ? '_blank' : '_self' }}">
-                        @if($msg->attachmentIsImage())
-                            <img src="{{ route('messages.attachment', $msg) }}"
-                                 alt="{{ $msg->attachment_name }}"
-                                 class="max-w-full max-h-64 rounded-xl object-contain bg-black/5">
-                        @else
-                            <span class="flex items-center gap-2 rounded-xl px-3 py-2 {{ $isMe ? 'bg-white/15' : 'bg-gray-100' }}">
-                                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
-                                </svg>
-                                <span class="min-w-0">
-                                    <span class="block truncate font-semibold">{{ $msg->attachment_name }}</span>
-                                    <span class="block text-xs opacity-75">{{ number_format(($msg->attachment_size ?? 0) / 1024, 1) }} KB</span>
+            <div class="msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words
+                {{ $msg->isDeleted()
+                    ? ($isMe
+                        ? 'bg-primary-600/70 text-white/80 italic rounded-2xl rounded-br-sm'
+                        : 'bg-white text-gray-400 italic rounded-2xl rounded-bl-sm border border-gray-200')
+                    : ($isMe
+                        ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
+                        : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200') }}">
+                @if($msg->isDeleted())
+                    <div>Pesan dihapus</div>
+                @else
+                    @if($msg->attachment_path)
+                        <a href="{{ route('messages.attachment', $msg) }}"
+                           class="block mb-2 {{ $isMe ? 'text-white' : 'text-gray-800' }}"
+                           target="{{ $msg->attachmentIsImage() ? '_blank' : '_self' }}">
+                            @if($msg->attachmentIsImage())
+                                <img src="{{ route('messages.attachment', $msg) }}"
+                                     alt="{{ $msg->attachment_name }}"
+                                     class="max-w-full max-h-64 rounded-xl object-contain bg-black/5">
+                            @else
+                                <span class="flex items-center gap-2 rounded-xl px-3 py-2 {{ $isMe ? 'bg-white/15' : 'bg-gray-100' }}">
+                                    <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 7.8l-6.4 6.4a2 2 0 102.8 2.8l7.1-7.1a4 4 0 10-5.7-5.7L5.9 11.3a6 6 0 108.5 8.5l5.7-5.7"/>
+                                    </svg>
+                                    <span class="min-w-0">
+                                        <span class="block truncate font-semibold">{{ $msg->attachment_name }}</span>
+                                        <span class="block text-xs opacity-75">{{ number_format(($msg->attachment_size ?? 0) / 1024, 1) }} KB</span>
+                                    </span>
                                 </span>
-                            </span>
-                        @endif
-                    </a>
-                @endif
-                @if($msg->isi_pesan)
-                    <div>{{ $msg->isi_pesan }}</div>
+                            @endif
+                        </a>
+                    @endif
+                    @if($msg->isi_pesan)
+                        <div>{{ $msg->isi_pesan }}</div>
+                    @endif
                 @endif
             </div>
+            @if($isMe && ! $msg->isDeleted())
+                <button type="button"
+                        class="msg-delete-btn text-[11px] text-gray-400 hover:text-red-500 px-1 transition-colors"
+                        data-msg-id="{{ $msg->id }}">
+                    Hapus
+                </button>
+            @endif
         </div>
     </div>
     @empty

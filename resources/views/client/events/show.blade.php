@@ -696,13 +696,13 @@ function fillPrompt(text) {
 
     const fetchUrl = '{{ route("client.messages.fetch", $event) }}';
     const storeUrl = '{{ route("client.messages.store", $event) }}';
+    const destroyUrlTemplate = '{{ route("client.messages.destroy", ["event" => $event, "message" => "__ID__"]) }}';
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
                    || '{{ csrf_token() }}';
 
-    // ID pesan terbesar yang sudah dimuat dari server saat halaman pertama kali load
     let lastId = {{ $event->messages->last()?->id ?? 0 }};
+    let since = new Date().toISOString();
 
-    // Helper: apakah user sedang di bagian bawah chat?
     function isAtBottom() {
         return msgBody.scrollHeight - msgBody.scrollTop - msgBody.clientHeight < 60;
     }
@@ -751,17 +751,43 @@ function fillPrompt(text) {
         </a>`;
     }
 
-    // Bangun elemen bubble baru dari data JSON
+    function bubbleClasses(msg) {
+        if (msg.is_deleted) {
+            return msg.is_me
+                ? 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-primary-600/70 text-white/80 italic rounded-2xl rounded-br-sm'
+                : 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-white text-gray-400 italic rounded-2xl rounded-bl-sm border border-gray-200';
+        }
+
+        return msg.is_me
+            ? 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-primary-600 text-white rounded-2xl rounded-br-sm'
+            : 'msg-bubble px-4 py-3 text-sm leading-relaxed shadow-sm break-words bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200';
+    }
+
+    function bubbleBody(msg) {
+        if (msg.is_deleted) {
+            return '<div>Pesan dihapus</div>';
+        }
+
+        const messageText = msg.isi_pesan
+            ? `<div>${escapeHtml(msg.isi_pesan)}</div>`
+            : '';
+
+        return `${attachmentMarkup(msg)}${messageText}`;
+    }
+
+    function deleteButton(msg) {
+        if (!msg.is_me || msg.is_deleted) return '';
+        return `<button type="button" class="msg-delete-btn text-[11px] text-gray-400 hover:text-red-500 px-1 transition-colors" data-msg-id="${msg.id}">Hapus</button>`;
+    }
+
     function buildBubble(msg) {
         const wrapper = document.createElement('div');
         wrapper.className = 'flex items-end gap-2 ' + (msg.is_me ? 'flex-row-reverse' : '');
+        wrapper.dataset.msgId = msg.id;
 
         const senderName = escapeHtml(msg.pengirim_name);
         const avatarChar = escapeHtml(msg.pengirim_name.charAt(0).toUpperCase());
         const avatarColor = msg.is_me ? 'bg-primary-600' : 'bg-slate-500';
-        const messageText = msg.isi_pesan
-            ? `<div>${escapeHtml(msg.isi_pesan)}</div>`
-            : '';
 
         wrapper.innerHTML = `
             <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm ${avatarColor}">
@@ -771,51 +797,62 @@ function fillPrompt(text) {
                 <p class="text-xs text-gray-400 ${msg.is_me ? 'text-right' : ''} px-1">
                     ${msg.is_me ? 'Saya' : senderName} · ${escapeHtml(msg.time)}
                 </p>
-                <div class="px-4 py-3 text-sm leading-relaxed shadow-sm break-words ${msg.is_me
-                    ? 'bg-primary-600 text-white rounded-2xl rounded-br-sm'
-                    : 'bg-white text-gray-800 rounded-2xl rounded-bl-sm border border-gray-200'}">
-                    ${attachmentMarkup(msg)}
-                    ${messageText}
+                <div class="${bubbleClasses(msg)}">
+                    ${bubbleBody(msg)}
                 </div>
+                ${deleteButton(msg)}
             </div>`;
 
         return wrapper;
     }
 
-    // Tambahkan pesan baru ke DOM
-    function appendMessages(messages) {
+    function markBubbleDeleted(wrapper, msg) {
+        const bubble = wrapper.querySelector('.msg-bubble');
+        if (bubble) {
+            bubble.className = bubbleClasses(msg);
+            bubble.innerHTML = bubbleBody(msg);
+        }
+        wrapper.querySelector('.msg-delete-btn')?.remove();
+    }
+
+    function upsertMessages(messages) {
         if (!messages.length) return;
 
-        // Hapus empty-state jika masih ada
         const empty = msgBody.querySelector('.flex.flex-col.items-center');
         if (empty) empty.remove();
 
         const shouldScroll = isAtBottom();
         messages.forEach(msg => {
-            if (msg.id <= lastId) return;
+            const existing = msgBody.querySelector(`[data-msg-id="${msg.id}"]`);
+            if (existing) {
+                if (msg.is_deleted) {
+                    markBubbleDeleted(existing, msg);
+                }
+                return;
+            }
+
+            if (msg.id <= lastId && !msg.is_deleted) return;
             msgBody.appendChild(buildBubble(msg));
             lastId = Math.max(lastId, msg.id);
         });
         if (shouldScroll) scrollToBottom();
     }
 
-    // Polling: ambil pesan baru setiap 3 detik
     async function poll() {
         try {
-            const res = await fetch(`${fetchUrl}?after_id=${lastId}`, {
+            const res = await fetch(`${fetchUrl}?after_id=${lastId}&since=${encodeURIComponent(since)}`, {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             });
             if (!res.ok) return;
             const data = await res.json();
-            appendMessages(data);
+            since = new Date().toISOString();
+            upsertMessages(data);
         } catch (_) {}
     }
 
-    // Scroll awal: ke pesan pertama unread jika ada, kalau tidak ke paling bawah
     const firstUnread = document.getElementById('msg-first-unread');
     if (firstUnread) {
         firstUnread.scrollIntoView({ block: 'start' });
-        // Highlight sebentar lalu hilang
         firstUnread.style.transition = 'background 1s ease';
         firstUnread.style.background = 'rgba(239,68,68,0.08)';
         firstUnread.style.borderRadius = '12px';
@@ -824,7 +861,6 @@ function fillPrompt(text) {
         scrollToBottom();
     }
 
-    // Mulai polling
     setInterval(poll, 3000);
 
     function showError(message) {
@@ -865,7 +901,37 @@ function fillPrompt(text) {
         }
     });
 
-    // Kirim pesan via AJAX
+    msgBody.addEventListener('click', async function (e) {
+        const btn = e.target.closest('.msg-delete-btn');
+        if (!btn) return;
+
+        const messageId = btn.dataset.msgId;
+        if (!messageId || !confirm('Hapus pesan ini untuk semua orang?')) return;
+
+        btn.disabled = true;
+        try {
+            const res = await fetch(destroyUrlTemplate.replace('__ID__', messageId), {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            if (res.ok) {
+                const msg = await res.json();
+                upsertMessages([msg]);
+            } else {
+                showError('Pesan gagal dihapus. Silakan coba lagi.');
+                btn.disabled = false;
+            }
+        } catch (_) {
+            showError('Koneksi bermasalah. Silakan coba lagi.');
+            btn.disabled = false;
+        }
+    });
+
     msgForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const text = msgInput.value.trim();
@@ -895,7 +961,7 @@ function fillPrompt(text) {
 
             if (res.ok) {
                 const msg = await res.json();
-                appendMessages([msg]);
+                upsertMessages([msg]);
                 msgInput.value = '';
                 msgInput.style.height = 'auto';
                 clearFile();

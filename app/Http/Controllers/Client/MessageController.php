@@ -8,6 +8,7 @@ use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -37,12 +38,25 @@ class MessageController extends Controller
         $this->authorize('view', $event);
 
         $afterId = $request->integer('after_id', 0);
+        $since = $request->query('since');
+        $sinceAt = filled($since) ? Carbon::parse($since) : null;
 
         $messages = $event->messages()
             ->with('pengirim')
-            ->when($afterId, fn ($q) => $q->where('id', '>', $afterId))
+            ->where(function ($query) use ($afterId, $sinceAt) {
+                $query->where('id', '>', $afterId);
+
+                if ($sinceAt) {
+                    $query->orWhere(function ($deletedQuery) use ($sinceAt) {
+                        $deletedQuery->whereNotNull('deleted_at')
+                            ->where('deleted_at', '>=', $sinceAt);
+                    });
+                }
+            })
+            ->orderBy('id')
             ->get()
-            ->map(fn (Message $msg) => $msg->toChatPayload($request->user()->id));
+            ->map(fn (Message $msg) => $msg->toChatPayload($request->user()->id))
+            ->values();
 
         return response()->json($messages);
     }
@@ -98,5 +112,18 @@ class MessageController extends Controller
         }
 
         return back()->with('success', 'Pesan berhasil dikirim.');
+    }
+
+    public function destroy(Request $request, Event $event, Message $message): JsonResponse
+    {
+        $this->authorize('view', $event);
+
+        abort_unless($message->id_event === $event->id, 404);
+        abort_unless($message->id_pengirim === $request->user()->id, 403);
+
+        $message->loadMissing('pengirim');
+        $message->deleteForEveryone();
+
+        return response()->json($message->fresh('pengirim')->toChatPayload($request->user()->id));
     }
 }
