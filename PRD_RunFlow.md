@@ -180,7 +180,7 @@ Tim Event Organizer tidak dapat mengelola dan memonitor penyelenggaraan running 
 | id_user (PK) | INT | Auto Increment, Primary Key pengguna |
 | email | VARCHAR | Email pengguna |
 | password | VARCHAR | Password terenkripsi |
-| role | ENUM | Role: Client, EO, Admin |
+| role | ENUM | Role: Client, EO |
 | status_akun | ENUM | 'Aktif', 'nonaktif' |
 | created_at | DATETIME | Waktu mendaftar |
 
