@@ -132,18 +132,18 @@
                                 ]);
                             @endphp
                             @foreach($oldKategori as $i => $kat)
-                            <div class="kategori-row flex flex-col sm:flex-row gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl hover:border-primary-200 transition-colors">
-                                <div class="flex-1">
+                            <div class="kategori-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_7rem_auto] gap-3 items-end p-3 bg-gray-50 border border-gray-200 rounded-xl hover:border-primary-200 transition-colors">
+                                <div class="min-w-0">
                                     <label class="text-xs text-gray-400 mb-1 block">Nama Kategori</label>
                                     <input type="text" name="kategori_lomba[{{ $i }}][nama]" value="{{ $kat['nama'] ?? '' }}"
                                         list="kategori-presets" required class="form-input" placeholder="Contoh: 5K">
                                 </div>
-                                <div class="w-full sm:w-28">
+                                <div class="min-w-0 overflow-hidden">
                                     <label class="text-xs text-gray-400 mb-1 block">Kuota</label>
                                     <input type="number" name="kategori_lomba[{{ $i }}][kuota]" value="{{ $kat['kuota'] ?? '' }}"
                                         required min="1" class="form-input kuota-input" placeholder="100">
                                 </div>
-                                <button type="button" class="remove-kategori self-end sm:self-center w-8 h-8 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0" title="Hapus">
+                                <button type="button" class="remove-kategori self-end sm:self-center w-8 h-8 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                 </button>
                             </div>
@@ -284,17 +284,17 @@
     const container = document.getElementById('kategori-rows');
 
     const KATEGORI_ROW_HTML = (idx) => `
-        <div class="flex-1">
+        <div class="min-w-0">
             <label class="text-xs text-gray-400 mb-1 block">Nama Kategori</label>
             <input type="text" name="kategori_lomba[${idx}][nama]" list="kategori-presets" required
                 class="form-input" placeholder="Contoh: 5K">
         </div>
-        <div class="w-full sm:w-28">
+        <div class="min-w-0 overflow-hidden">
             <label class="text-xs text-gray-400 mb-1 block">Kuota</label>
             <input type="number" name="kategori_lomba[${idx}][kuota]" required min="1"
                 class="form-input kuota-input" placeholder="100">
         </div>
-        <button type="button" class="remove-kategori self-end sm:self-center w-8 h-8 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0" title="Hapus">
+        <button type="button" class="remove-kategori self-end sm:self-center w-8 h-8 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
     `;
@@ -371,7 +371,7 @@
 
     document.getElementById('add-kategori').addEventListener('click', function () {
         const row = document.createElement('div');
-        row.className = 'kategori-row flex flex-col sm:flex-row gap-3 p-3 bg-gray-50 border border-gray-200 rounded-xl hover:border-primary-200 transition-colors';
+        row.className = 'kategori-row grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_7rem_auto] gap-3 items-end p-3 bg-gray-50 border border-gray-200 rounded-xl hover:border-primary-200 transition-colors';
         row.innerHTML = KATEGORI_ROW_HTML(rowIndex);
         container.appendChild(row);
         bindRemove(row.querySelector('.remove-kategori'));

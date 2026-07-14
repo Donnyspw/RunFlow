@@ -35,7 +35,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $eo = User::create([
-            'name'        => 'Galang EO',
+            'name'        => 'RunFlow EO',
             'email'       => 'galang@ayamsayur.id',
             'password'    => Hash::make('password123'),
             'role'        => 'EO',
